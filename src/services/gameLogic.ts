@@ -100,6 +100,20 @@ export class GameLogic {
     return null;
   }
 
+  /** Whether Mr. White named the civilian word, ignoring case and outer spaces. */
+  static isCorrectGuess(gameState: Pick<GameState, 'mrWhiteGuess' | 'gameWords'>): boolean {
+    const normalize = (word: string) => word.toLowerCase().trim();
+    return normalize(gameState.mrWhiteGuess) === normalize(gameState.gameWords.civilian);
+  }
+
+  /** The players to celebrate: the winning role's survivors, or whoever guessed right. */
+  static getWinners(gameState: GameState): Player[] {
+    if (gameState.winner === 'mrwhite' && gameState.eliminatedPlayer && this.isCorrectGuess(gameState)) {
+      return [gameState.eliminatedPlayer];
+    }
+    return this.getActivePlayers(gameState.players).filter(p => p.role === gameState.winner);
+  }
+
   // Get current player
   static getCurrentPlayer(gameState: GameState): Player | null {
     if (gameState.currentPlayerIndex >= 0 && gameState.currentPlayerIndex < gameState.players.length) {

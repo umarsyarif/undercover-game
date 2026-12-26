@@ -9,12 +9,37 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"Figtree Variable"', 'system-ui', 'sans-serif'],
+        display: ['"Bricolage Grotesque Variable"', 'system-ui', 'sans-serif'],
+      },
+      borderWidth: {
+        3: '3px',
+      },
+      boxShadow: {
+        // Only tappable things cast a shadow; that is how players tell them
+        // apart from static panels.
+        hard: '4px 4px 0 theme(colors.ink.DEFAULT)',
+      },
       borderRadius: {
         lg: 'var(--radius)',
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
       colors: {
+        ink: { DEFAULT: '#1F1A2E', muted: '#574F6B' },
+        danger: '#A3123A',
+        cream: '#FFF8EC',
+        paper: '#FFFFFF',
+        stone: '#E4DED2',
+        // One pastel per game phase. Mascots use them too, so a role must never
+        // be shown by colour: it would look like a clue.
+        lavender: '#D3C7FF',
+        butter: '#FFE58F',
+        sky: '#B5DEFF',
+        peach: '#FFCBA8',
+        rose: '#FFB8C6',
+        mint: '#B8EBD0',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {
@@ -57,6 +82,14 @@ export default {
         },
       },
       keyframes: {
+        stamp: {
+          from: { opacity: '0', transform: 'rotate(-6deg) scale(1.8)' },
+          to: { opacity: '1', transform: 'rotate(-6deg) scale(1)' },
+        },
+        hop: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-12px)' },
+        },
         'accordion-down': {
           from: {
             height: '0',
@@ -75,6 +108,8 @@ export default {
         },
       },
       animation: {
+        stamp: 'stamp 160ms cubic-bezier(0.2, 0, 0, 1) both',
+        hop: 'hop 700ms ease-in-out infinite',
         'accordion-down': 'accordion-down 0.2s ease-out',
         'accordion-up': 'accordion-up 0.2s ease-out',
       },

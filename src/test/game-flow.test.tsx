@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeAll, beforeEach } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import App from '../App';
 
 // Drives the real App with its default setup: 3 players, 1 Undercover.
 
-const WORDS = /^(Kopi|Teh)$/;
+const WORDS = /^(Kopi|Teh|Kucing|Anjing)$/;
 const NAMES = ['Ana', 'Budi', 'Cici'];
 
 beforeAll(() => {
@@ -14,67 +14,65 @@ beforeAll(() => {
     unobserve() {}
     disconnect() {}
   };
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 });
 
-beforeEach(() => {
+const seedWords = (...pairs: [string, string][]) =>
   localStorage.setItem(
     'gameWords',
-    JSON.stringify([
-      { civilian: 'Kopi', undercover: 'Teh', played: false },
-    ])
+    JSON.stringify(pairs.map(([civilian, undercover]) => ({ civilian, undercover, played: false })))
   );
-});
 
-const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
+beforeEach(() => seedWords(['Kopi', 'Teh']));
 
-/** Unclaimed cards are the only ones without an owner's name. */
-const pickFreeCard = (container: HTMLElement) => {
-  const free = [...container.querySelectorAll('.cursor-pointer')].find(
-    card => !NAMES.some(name => card.textContent?.includes(name))
-  );
-  fireEvent.click(free!);
-};
-
-const enterName = async (container: HTMLElement, name: string) => {
-  pickFreeCard(container);
-  fireEvent.change(await screen.findByPlaceholderText('Masukkan nama'), { target: { value: name } });
-  click('OK');
-  await screen.findByText(`${name}, ini kata rahasiamu`);
-};
-
-const holdCard = () => screen.getByRole('button', { name: /Tahan untuk melihat/ });
-
-const revealAndFinish = async () => {
-  const card = holdCard();
-  fireEvent.pointerDown(card);
-  fireEvent.pointerUp(card);
-  click('Sudah, sembunyikan');
-  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-};
-
-const dealAll = async (container: HTMLElement) => {
-  for (const [i, name] of NAMES.entries()) {
-    if (i > 0) await screen.findByRole('heading', { name: `Player ${i + 1}` });
-    await enterName(container, name);
-    await revealAndFinish();
-  }
-  await screen.findByText('Pergi ke Voting');
-};
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
+const click = (name: string | RegExp) => fireEvent.click(button(name));
+const title = () => screen.getByRole('heading', { level: 1 }).textContent;
 
 const start = () => {
-  const { container } = render(<App />);
+  render(<App />);
   click('Mulai');
-  return container;
+};
+
+const enterName = (name: string) => {
+  fireEvent.click(screen.getAllByRole('button', { name: /^Kartu \d+$/ })[0]);
+  fireEvent.change(screen.getByLabelText('Siapa namamu?'), { target: { value: name } });
+  click('Lihat kata');
+};
+
+const reveal = () => {
+  const card = button(/Tahan untuk melihat/);
+  fireEvent.pointerDown(card);
+  fireEvent.pointerUp(card);
+};
+
+const dealTo = (count: number) => {
+  for (const [i, name] of NAMES.slice(0, count).entries()) {
+    if (i > 0) click('Saya siap');
+    enterName(name);
+    reveal();
+    click('Sudah, sembunyikan');
+  }
+};
+
+const startVoting = () => {
+  start();
+  dealTo(3);
+  click('Mulai deskripsi');
+  click('Lanjut ke voting');
 };
 
 describe('secret word', () => {
-  it('stays hidden until the card is held, and hides again on release', async () => {
-    const container = start();
-    await enterName(container, 'Ana');
+  beforeEach(() => {
+    start();
+    enterName('Ana');
+  });
 
+  it('stays hidden until the card is held, and hides again on release', () => {
+    expect(title()).toBe('Ana, ini kata rahasiamu');
     expect(screen.queryByText(WORDS)).toBeNull();
 
-    const card = holdCard();
+    const card = button(/Tahan untuk melihat/);
     fireEvent.pointerDown(card);
     expect(screen.getByText(WORDS)).toBeTruthy();
 
@@ -82,21 +80,13 @@ describe('secret word', () => {
     expect(screen.queryByText(WORDS)).toBeNull();
   });
 
-  it('cannot be finished before the word has been seen', async () => {
-    const container = start();
-    await enterName(container, 'Ana');
-
-    const done = screen.getByRole<HTMLButtonElement>('button', { name: 'Sudah, sembunyikan' });
-    expect(done.disabled).toBe(true);
-
-    fireEvent.pointerDown(holdCard());
-    expect(done.disabled).toBe(false);
+  it('cannot be finished before the word has been seen', () => {
+    expect(button('Sudah, sembunyikan').disabled).toBe(true);
+    reveal();
+    expect(button('Sudah, sembunyikan').disabled).toBe(false);
   });
 
-  it('can be shown and hidden with taps instead of holding', async () => {
-    const container = start();
-    await enterName(container, 'Ana');
-
+  it('can be shown and hidden with taps instead of holding', () => {
     click('Ketuk untuk melihat saja');
     expect(screen.getByText(WORDS)).toBeTruthy();
 
@@ -104,97 +94,166 @@ describe('secret word', () => {
     expect(screen.queryByText(WORDS)).toBeNull();
   });
 
-  it('hides when the app loses focus', async () => {
-    const container = start();
-    await enterName(container, 'Ana');
-
+  it('hides when the app loses focus', () => {
     click('Ketuk untuk melihat saja');
     fireEvent.blur(window);
-
     expect(screen.queryByText(WORDS)).toBeNull();
   });
 
-  it('is not shown by the Enter key still held down from the name field', async () => {
-    const container = start();
-    await enterName(container, 'Ana');
+  it('hides behind the rules and leave sheets', () => {
+    click('Ketuk untuk melihat saja');
+    click('Cara main');
+    expect(screen.queryByText(WORDS)).toBeNull();
+  });
 
-    fireEvent.keyDown(holdCard(), { key: 'Enter', repeat: true });
+  it('ignores a key still held down from submitting the name', () => {
+    const card = button(/Tahan untuk melihat/);
+    fireEvent.keyDown(card, { key: 'Enter', repeat: true });
     expect(screen.queryByText(WORDS)).toBeNull();
 
-    fireEvent.keyDown(holdCard(), { key: 'Enter' });
+    fireEvent.keyDown(card, { key: 'Enter' });
     expect(screen.getByText(WORDS)).toBeTruthy();
   });
+});
 
-  it('cannot be dismissed, which used to freeze dealing on the last player', async () => {
-    const container = start();
-    await enterName(container, 'Ana');
+describe('setup', () => {
+  it('can swap the only Undercover for a Mr. White', () => {
+    render(<App />);
+    click('Kurangi Undercover');
+    expect(screen.getByRole('alert').textContent).toBe('Butuh minimal 1 Undercover atau Mr. White.');
+    expect(button('Mulai').disabled).toBe(true);
 
-    const dialog = screen.getByRole('dialog');
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    fireEvent.click(within(dialog).getByText('Close'));
+    click('Tambah Mr. White');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(button('Mulai').disabled).toBe(false);
+  });
+});
 
-    expect(screen.getByText('Ana, ini kata rahasiamu')).toBeTruthy();
+describe('dealing', () => {
+  it('covers the screen between players and ends with everyone ready', () => {
+    start();
+    dealTo(1);
+    expect(title()).toBe('Oper HP ke pemain 2');
+
+    click('Saya siap');
+    expect(title()).toBe('Pemain 2, pilih kartu');
+    enterName('Budi');
+    reveal();
+    click('Sudah, sembunyikan');
+    click('Saya siap');
+    enterName('Cici');
+    reveal();
+    click('Sudah, sembunyikan');
+
+    expect(title()).toBe('Semua sudah dapat kata!');
+  });
+
+  it('rejects a name another player already uses', () => {
+    start();
+    dealTo(1);
+    click('Saya siap');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Kartu \d+$/ })[0]);
+    fireEvent.change(screen.getByLabelText('Siapa namamu?'), { target: { value: ' ana ' } });
+
+    expect(screen.getByRole('alert').textContent).toBe('Nama ini sudah dipakai. Coba yang lain.');
+    expect(button('Lihat kata').disabled).toBe(true);
+  });
+
+  it('asks before changing words once someone has looked, then starts over', async () => {
+    seedWords(['Kopi', 'Teh'], ['Kucing', 'Anjing']);
+    start();
+    dealTo(1);
+    click('Saya siap');
+    click('Ganti pasangan kata');
+    await screen.findByRole('alertdialog', { name: 'Ganti pasangan kata?' });
+    click('Ganti kata');
+
+    await waitFor(() => expect(title()).toBe('Oper HP ke Ana'));
+    click('Saya Ana');
+    expect(screen.getAllByRole('button', { name: /^Kartu \d+$/ })).toHaveLength(3);
+  });
+});
+
+describe('running out of words mid-game', () => {
+  it('explains why, and does not deal the same pair again', async () => {
+    seedWords(['Kopi', 'Teh'], ['Kucing', 'Anjing']);
+    localStorage.setItem(
+      'gameWords',
+      localStorage.getItem('gameWords')!.replace('"played":false', '"played":true')
+    );
+    start();
+    dealTo(1);
+    click('Saya siap');
+    click('Ganti pasangan kata');
+    fireEvent.click(await screen.findByText('Ganti kata'));
+
+    await screen.findByRole('dialog', { name: 'Tidak ada pasangan lain' });
+    click('Pakai ulang kata lama');
+    await waitFor(() => expect(title()).toBe('Oper HP ke Ana'));
+
+    // Kucing/Anjing was in play, so only Kopi/Teh can have been dealt.
+    click('Saya Ana');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Kartu \d+$/ })[0]);
+    click('Ketuk untuk melihat saja');
+    expect(screen.getByText(/^(Kopi|Teh)$/)).toBeTruthy();
   });
 });
 
 describe('leaving a game', () => {
   it('asks first, and keeps the game when cancelled', async () => {
-    const container = start();
-    await dealAll(container);
-
-    fireEvent.click(container.querySelector('button')!);
-    await screen.findByText('Keluar dari permainan?');
+    start();
+    dealTo(3);
+    button('Keluar dari permainan').focus(); // fireEvent.click does not move focus
+    click('Keluar dari permainan');
+    await screen.findByRole('alertdialog', { name: 'Keluar dari permainan?' });
     click('Lanjut main');
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.getByText('Pergi ke Voting')).toBeTruthy();
+    expect(title()).toBe('Semua sudah dapat kata!');
+    await waitFor(() => expect(document.activeElement).toBe(button('Keluar dari permainan')));
   });
 
-  it('returns to setup when confirmed', async () => {
-    const container = start();
-
-    fireEvent.click(container.querySelector('button')!);
-    await screen.findByText('Keluar dari permainan?');
+  it('returns to a clean setup, even from the middle of a word', async () => {
+    start();
+    enterName('Ana');
+    click('Keluar dari permainan');
+    await screen.findByRole('alertdialog');
     click('Keluar');
 
-    await screen.findByText('Atur Pemain');
+    await waitFor(() => expect(title()).toBe('Undercover'));
+    click('Mulai');
+    expect(title()).toBe('Pemain 1, pilih kartu');
   });
 });
 
 describe('elimination', () => {
-  const voteOut = async (container: HTMLElement) => {
-    await dealAll(container);
-    click('Pergi ke Voting');
-    fireEvent.click(container.querySelector('.cursor-pointer')!);
-    click('Eliminasi Player');
-    return screen.findByRole('alertdialog');
-  };
-
   it('asks before removing a player', async () => {
-    const container = start();
-    const confirm = await voteOut(container);
-
-    expect(within(confirm).getByText(/^Keluarkan (Ana|Budi|Cici)\?$/)).toBeTruthy();
+    startVoting();
+    expect(button('Pilih satu pemain').disabled).toBe(true);
+    click('Budi');
+    click('Keluarkan Budi');
+    await screen.findByRole('alertdialog', { name: 'Keluarkan Budi?' });
     click('Batal');
 
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
-    expect(screen.queryByText('Eliminated')).toBeNull();
-    expect(screen.queryByText('Player Dieliminasi')).toBeNull();
+    expect(title()).toBe('Siapa yang mencurigakan?');
+    expect(screen.queryByText('Keluar')).toBeNull();
   });
 
-  it('cannot dismiss the role reveal, which used to skip the win check', async () => {
-    const container = start();
-    await voteOut(container);
-    click('Ya, keluarkan');
-    await screen.findByText('Player Dieliminasi');
+  it('reveals the role, leads to the result, and can be replayed with the same names', async () => {
+    seedWords(['Kopi', 'Teh'], ['Kucing', 'Anjing']);
+    startVoting();
+    click('Budi');
+    click('Keluarkan Budi');
+    const sheet = await screen.findByRole('alertdialog');
+    fireEvent.click(within(sheet).getByText('Ya, keluarkan'));
 
-    const dialog = screen.getByRole('dialog');
-    fireEvent.keyDown(dialog, { key: 'Escape' });
-    fireEvent.click(within(dialog).getByText('Close'));
-    expect(screen.getByText('Player Dieliminasi')).toBeTruthy();
+    await screen.findByText(/^Budi adalah (Civilian|Undercover)$/);
+    // With 3 players any elimination decides the game, so no "ronde 2" here.
+    click('Lihat hasil');
+    expect(title()).toMatch(/^(Civilian|Undercover) menang!$/);
 
-    // With 3 players, any elimination ends the game.
-    click('Lanjutkan');
-    await screen.findByText(/Menang!/);
+    click(/^Main lagi/);
+    expect(title()).toBe('Oper HP ke Ana');
   });
 });

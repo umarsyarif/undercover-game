@@ -1,7 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { AlertTriangle, RefreshCw } from 'lucide-react';
+import { Mascot } from './Mascot';
 
 interface Props {
   children: ReactNode;
@@ -62,40 +61,31 @@ export class ErrorBoundary extends Component<Props, State> {
 
       // Default error UI
       return (
-        <div className="min-h-screen bg-gradient-to-br from-red-50 via-white to-red-100 flex items-center justify-center p-6">
-          <Card className="max-w-md w-full p-8 text-center">
-            <div className="text-red-500 mb-4">
-              <AlertTriangle className="h-16 w-16 mx-auto" />
-            </div>
-            
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">
-              Oops! Something went wrong
-            </h2>
-            
-            <p className="text-gray-600 mb-6">
-              We encountered an unexpected error. Please try again or reload the page.
-            </p>
-            
+        <div className="mx-auto flex min-h-dvh w-full max-w-[560px] flex-col justify-center gap-5 px-5 py-8">
+          <div className="flex flex-col items-center gap-5 rounded-2xl border-3 border-ink bg-paper px-5 py-10 text-center">
+            <Mascot playerId={2} mood="out" className="h-28 w-28" />
+            <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight">Ada yang rusak</h1>
+            <p className="font-medium text-ink-muted">Coba lagi atau muat ulang halaman.</p>
             {/* Error details in development */}
             {process.env.NODE_ENV === 'development' && this.state.error && (
-              <details className="text-left mb-6 p-4 bg-gray-100 rounded-lg">
-                <summary className="cursor-pointer font-semibold text-gray-700 mb-2">
+              <details className="w-full overflow-x-auto rounded-xl bg-stone p-4 text-left text-sm">
+                <summary className="cursor-pointer font-bold">
                   Error Details (Development)
                 </summary>
-                <div className="text-sm text-gray-600 space-y-2">
+                <div className="space-y-2">
                   <div>
                     <strong>Error:</strong> {this.state.error.message}
                   </div>
                   <div>
                     <strong>Stack:</strong>
-                    <pre className="whitespace-pre-wrap text-xs mt-1 p-2 bg-gray-200 rounded">
+                    <pre className="whitespace-pre-wrap text-xs mt-1 p-2 rounded bg-paper">
                       {this.state.error.stack}
                     </pre>
                   </div>
                   {this.state.errorInfo && (
                     <div>
                       <strong>Component Stack:</strong>
-                      <pre className="whitespace-pre-wrap text-xs mt-1 p-2 bg-gray-200 rounded">
+                      <pre className="whitespace-pre-wrap text-xs mt-1 p-2 rounded bg-paper">
                         {this.state.errorInfo.componentStack}
                       </pre>
                     </div>
@@ -104,24 +94,11 @@ export class ErrorBoundary extends Component<Props, State> {
               </details>
             )}
             
-            <div className="space-y-3">
-              <Button
-                onClick={this.handleRetry}
-                className="w-full bg-blue-500 hover:bg-blue-600 text-white"
-              >
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Try Again
-              </Button>
-              
-              <Button
-                onClick={this.handleReload}
-                variant="outline"
-                className="w-full"
-              >
-                Reload Page
-              </Button>
-            </div>
-          </Card>
+          </div>
+          <Button onClick={this.handleRetry}>Coba lagi</Button>
+          <Button onClick={this.handleReload} variant="outline">
+            Muat ulang
+          </Button>
         </div>
       );
     }

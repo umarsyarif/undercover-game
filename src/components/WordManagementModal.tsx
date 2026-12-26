@@ -1,219 +1,173 @@
 import React, { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Card } from '@/components/ui/card';
-import { Loader2, RefreshCw, Download, AlertCircle } from 'lucide-react';
 import { WordService } from '../services/wordService';
-import { WordFetchError } from '../types/gameTypes';
+import { MAX_WORDS_PER_REQUEST, WordFetchError } from '../types/gameTypes';
+import { BottomSheet } from './BottomSheet';
+import { Mascot } from './Mascot';
+import { Stepper } from './Stepper';
 
 interface WordManagementModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Called once the pool has unplayed words again. */
   onWordsUpdated: () => void;
+  /** Opened because a game needs a pair it has not used, rather than from setup. */
+  isBlockingGame: boolean;
 }
+
+type Step =
+  | { name: 'choose' }
+  | { name: 'count' }
+  | { name: 'loading' }
+  | { name: 'error'; message: string }
+  | { name: 'partial'; message: string };
 
 export const WordManagementModal: React.FC<WordManagementModalProps> = ({
   isOpen,
   onClose,
-  onWordsUpdated
+  onWordsUpdated,
+  isBlockingGame,
 }) => {
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [numberOfWords, setNumberOfWords] = useState(5);
-  const [showNumberInput, setShowNumberInput] = useState(false);
+  const [step, setStep] = useState<Step>({ name: 'choose' });
+  const [count, setCount] = useState(5);
 
-  const handleReuseWords = () => {
-    WordService.resetAllWords();
-    onWordsUpdated();
+  const total = WordService.getTotalWordCount();
+  const played = WordService.getPlayedWordCount();
+
+  const close = () => {
+    setStep({ name: 'choose' });
+    setCount(5);
     onClose();
   };
 
-  const handleGetNewWords = () => {
-    setShowNumberInput(true);
-    setError(null);
-    setNotice(null);
+  const finish = () => {
+    close();
+    onWordsUpdated();
   };
 
-  const handleFetchNewWords = async () => {
-    if (numberOfWords < 1 || numberOfWords > 20) {
-      setError('Masukkan angka antara 1 dan 20');
-      return;
-    }
+  const reuseWords = () => {
+    WordService.resetAllWords();
+    finish();
+  };
 
-    setIsLoading(true);
-    setError(null);
-    setNotice(null);
-
+  const fetchWords = async () => {
+    setStep({ name: 'loading' });
     try {
-      const newWords = await WordService.fetchNewWords(numberOfWords);
+      const newWords = await WordService.fetchNewWords(count);
       const added = WordService.addNewWords(newWords);
+      const duplicates = newWords.length - added;
 
       if (added === 0) {
-        setError('Semua kata yang dibuat sudah ada. Coba lagi.');
-        return;
+        setStep({ name: 'error', message: 'Semua kata yang dibuat sudah ada. Coba lagi.' });
+      } else if (duplicates > 0) {
+        setStep({ name: 'partial', message: `${duplicates} kata sudah ada, ${added} ditambahkan.` });
+      } else {
+        finish();
       }
-
-      if (added < newWords.length) {
-        setNotice(`${newWords.length - added} kata sudah ada, ${added} ditambahkan.`);
-      }
-
-      onWordsUpdated();
-      onClose();
     } catch (err) {
-      setError(
-        err instanceof WordFetchError ? err.message : 'Gagal mengambil kata baru.'
-      );
-    } finally {
-      setIsLoading(false);
+      setStep({
+        name: 'error',
+        message: err instanceof WordFetchError ? err.message : 'Gagal mengambil kata baru.',
+      });
     }
   };
 
-  const handleClose = () => {
-    setShowNumberInput(false);
-    setError(null);
-    setNotice(null);
-    setNumberOfWords(5);
-    onClose();
-  };
+  const countStepper = (
+    <div className="flex items-center justify-between gap-3 rounded-2xl border-3 border-ink bg-cream p-4">
+      <span className="font-bold leading-tight">Jumlah pasangan</span>
+      <Stepper
+        label="pasangan kata"
+        value={count}
+        canDecrease={count > 1}
+        canIncrease={count < MAX_WORDS_PER_REQUEST}
+        onDecrease={() => setCount(count - 1)}
+        onIncrease={() => setCount(count + 1)}
+      />
+    </div>
+  );
 
-  const totalWords = WordService.getTotalWordCount();
-  const playedWords = WordService.getPlayedWordCount();
+  if (step.name === 'loading') {
+    // Not dismissible: closing would hide a request that still starts the game.
+    // fetchNewWords gives up after 60 seconds.
+    return (
+      <BottomSheet isOpen={isOpen} title="Mengambil kata…" description="Bisa memakan waktu hingga satu menit.">
+        <div role="status" className="flex justify-center pb-4 pt-8">
+          <span className="sr-only">Sedang mengambil kata</span>
+          <Mascot playerId={8} mood="talking" className="h-28 w-28 animate-hop" />
+        </div>
+      </BottomSheet>
+    );
+  }
 
-  // A fresh install has no words at all. That is a different situation from
-  // having exhausted a pool, and "reuse the old ones" has nothing to reuse.
-  const isFirstRun = totalWords === 0;
+  if (step.name === 'error') {
+    return (
+      <BottomSheet
+        isOpen={isOpen}
+        title="Gagal mengambil kata"
+        description={
+          <span role="alert" className="text-danger">
+            {step.message}
+          </span>
+        }
+        onClose={close}
+      >
+        <Button onClick={fetchWords}>Coba lagi</Button>
+      </BottomSheet>
+    );
+  }
+
+  if (step.name === 'partial') {
+    return (
+      <BottomSheet isOpen={isOpen} title={step.message} onClose={finish}>
+        <Button onClick={finish}>Lanjut</Button>
+      </BottomSheet>
+    );
+  }
+
+  // A fresh install has nothing to reuse, so it goes straight to fetching.
+  if (total === 0 || step.name === 'count') {
+    return (
+      <BottomSheet
+        isOpen={isOpen}
+        title={total === 0 ? 'Belum ada kata' : 'Ambil kata baru'}
+        description={total === 0 ? 'Ambil pasangan kata dari AI untuk mulai bermain.' : 'Pasangan kata dibuat oleh AI.'}
+        onClose={close}
+      >
+        {countStepper}
+        <Button onClick={fetchWords}>Ambil kata</Button>
+      </BottomSheet>
+    );
+  }
+
+  // The pair being dealt is not marked as played until the game ends, so the
+  // counts alone would not explain why there is nothing to change to.
+  const isLastPairInPlay = isBlockingGame && played < total;
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md mx-auto">
-        <DialogHeader>
-          <DialogTitle className="text-center text-xl">
-            {isFirstRun ? '👋 Belum Ada Kata' : '🎯 Semua Kata Sudah Dipakai!'}
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-6">
-          {/* Statistics */}
-          {!isFirstRun && (
-          <Card className="p-4 bg-blue-50 border-blue-200">
-            <div className="text-center">
-              <p className="text-sm text-gray-600 mb-2">Statistik Kata</p>
-              <div className="flex justify-center gap-4">
-                <div>
-                  <span className="text-2xl font-bold text-blue-600">{playedWords}</span>
-                  <p className="text-xs text-gray-500">Dipakai</p>
-                </div>
-                <div className="text-gray-300">/</div>
-                <div>
-                  <span className="text-2xl font-bold text-gray-700">{totalWords}</span>
-                  <p className="text-xs text-gray-500">Total</p>
-                </div>
-              </div>
-            </div>
-          </Card>
-          )}
-
-          {!showNumberInput ? (
-            <>
-              <div className="text-center">
-                <p className="text-gray-600 mb-6">
-                  {isFirstRun
-                    ? 'Ambil pasangan kata dari AI dulu untuk mulai bermain.'
-                    : 'Semua pasangan kata sudah dipakai. Pilih salah satu:'}
-                </p>
-              </div>
-
-              {/* Options */}
-              <div className="space-y-3">
-                <Button
-                  onClick={handleGetNewWords}
-                  className="w-full bg-green-600 hover:bg-green-700 text-white py-4 rounded-xl flex items-center justify-center gap-2"
-                >
-                  <Download className="h-5 w-5" />
-                  Ambil Kata Baru dari AI
-                </Button>
-
-                {!isFirstRun && (
-                  <Button
-                    onClick={handleReuseWords}
-                    variant="outline"
-                    className="w-full py-4 rounded-xl flex items-center justify-center gap-2 border-2 border-blue-300 hover:bg-blue-50"
-                  >
-                    <RefreshCw className="h-5 w-5" />
-                    Pakai Ulang Kata Lama
-                  </Button>
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="text-center">
-                <p className="text-gray-600 mb-4">
-                  Berapa pasangan kata baru yang mau diambil?
-                </p>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Jumlah pasangan kata (1-20)
-                  </label>
-                  <Input
-                    type="number"
-                    min="1"
-                    max="20"
-                    value={numberOfWords}
-                    onChange={(e) => setNumberOfWords(parseInt(e.target.value) || 1)}
-                    className="text-center text-lg"
-                    disabled={isLoading}
-                  />
-                </div>
-
-                {error && (
-                  <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-                    <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
-                    <p className="text-sm text-red-600">{error}</p>
-                  </div>
-                )}
-
-                {notice && (
-                  <div className="flex items-center gap-2 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                    <AlertCircle className="h-4 w-4 text-blue-500 flex-shrink-0" />
-                    <p className="text-sm text-blue-600">{notice}</p>
-                  </div>
-                )}
-
-                <div className="flex gap-3">
-                  <Button
-                    onClick={() => setShowNumberInput(false)}
-                    variant="outline"
-                    className="flex-1"
-                    disabled={isLoading}
-                  >
-                    Kembali
-                  </Button>
-                  <Button
-                    onClick={handleFetchNewWords}
-                    disabled={isLoading}
-                    className="flex-1 bg-green-600 hover:bg-green-700 text-white"
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                        Mengambil...
-                      </>
-                    ) : (
-                      'Ambil Kata'
-                    )}
-                  </Button>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
+    <BottomSheet
+      isOpen={isOpen}
+      title={
+        played === total
+          ? 'Semua kata sudah dipakai'
+          : isLastPairInPlay
+            ? 'Tidak ada pasangan lain'
+            : 'Pasangan kata'
+      }
+      description={
+        isLastPairInPlay
+          ? 'Pasangan yang tersisa sedang kalian mainkan.'
+          : `${played} dari ${total} pasangan sudah dipakai.`
+      }
+      onClose={close}
+    >
+      <div className="flex flex-col gap-3">
+        <Button onClick={() => setStep({ name: 'count' })}>Ambil kata baru</Button>
+        {played > 0 && (
+          <Button variant="outline" onClick={reuseWords}>
+            Pakai ulang kata lama
+          </Button>
+        )}
+      </div>
+    </BottomSheet>
   );
 };

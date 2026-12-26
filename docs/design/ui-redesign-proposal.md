@@ -1,7 +1,6 @@
 # UI redesign proposal: pastel neo-brutalism
 
-Status: proposed, 2026-12-26. The flow bugs (items 1 to 6 below) are fixed in the current
-look. The restyle has not started. The separate pass-the-phone screen comes with it.
+Status: built, 2026-12-26. "What is wrong today" describes the version before the redesign.
 Prototype prompt: [ui-prototype-prompt.md](ui-prototype-prompt.md)
 
 ## Decisions

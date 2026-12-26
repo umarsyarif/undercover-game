@@ -9,6 +9,11 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    // The CSP in public/_headers only allows same-origin files, so a small font
+    // inlined as a data: URL would be blocked.
+    assetsInlineLimit: 0,
+  },
   optimizeDeps: {
     exclude: ['lucide-react'],
   },

@@ -6,9 +6,10 @@ interface ModalState {
   showTurnModal: boolean;
   showEliminationModal: boolean;
   showWrongGuessModal: boolean;
-  showGameOverModal: boolean;
   showWordManagementModal: boolean;
   showLeaveModal: boolean;
+  showRulesModal: boolean;
+  showChangeWordsModal: boolean;
   showConfirmEliminationModal: boolean;
 }
 
@@ -21,9 +22,10 @@ export const useModalManager = () => {
     showTurnModal: false,
     showEliminationModal: false,
     showWrongGuessModal: false,
-    showGameOverModal: false,
     showWordManagementModal: false,
     showLeaveModal: false,
+    showRulesModal: false,
+    showChangeWordsModal: false,
     showConfirmEliminationModal: false
   });
 
@@ -42,9 +44,10 @@ export const useModalManager = () => {
       showTurnModal: false,
       showEliminationModal: false,
       showWrongGuessModal: false,
-      showGameOverModal: false,
       showWordManagementModal: false,
       showLeaveModal: false,
+      showRulesModal: false,
+      showChangeWordsModal: false,
       showConfirmEliminationModal: false
     });
   }, []);
@@ -65,9 +68,10 @@ export const useModalManager = () => {
     showTurnModal: modals.showTurnModal,
     showEliminationModal: modals.showEliminationModal,
     showWrongGuessModal: modals.showWrongGuessModal,
-    showGameOverModal: modals.showGameOverModal,
     showWordManagementModal: modals.showWordManagementModal,
     showLeaveModal: modals.showLeaveModal,
+    showRulesModal: modals.showRulesModal,
+    showChangeWordsModal: modals.showChangeWordsModal,
     showConfirmEliminationModal: modals.showConfirmEliminationModal
   };
 };
