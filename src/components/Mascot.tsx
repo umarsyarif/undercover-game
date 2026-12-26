@@ -41,9 +41,31 @@ const Body: React.FC<{ shape: MascotShape }> = ({ shape }) => {
   }
 };
 
-/** One hand, thumb outwards. The other is its mirror image. */
-const HAND_PATH =
-  'M-4 13C-4 17 -9 19 -20 20C-28 21 -35 25 -40 21C-45 16 -43 8 -37 8C-34 8 -33 9 -32 11L-32 -9C-32 -17 -23 -17 -23 -10C-23 -19 -13 -19 -13 -11C-13 -19 -4 -18 -4 -10Z';
+/** Three fingers, a palm and a thumb. */
+const HAND_PARTS = (
+  <>
+    <rect x="-4.25" y="-16" width="8.5" height="20.25" rx="4.25" transform="translate(-7 -4) rotate(-16)" />
+    <rect x="-4.25" y="-19" width="8.5" height="23.25" rx="4.25" transform="translate(0 -5)" />
+    <rect x="-4.25" y="-16" width="8.5" height="20.25" rx="4.25" transform="translate(7 -4) rotate(16)" />
+    <rect x="-11" y="-7" width="22" height="19" rx="9" />
+    <rect x="-4" y="-14" width="8" height="18" rx="4" transform="translate(-6 6) rotate(-68)" />
+  </>
+);
+
+/**
+ * The hand on the left, thumb outwards. The other is its mirror image.
+ * The parts are drawn twice, outlines first, so that only the outer edge of
+ * the whole hand is visible. Half of each outline ends up hidden under the
+ * fill, hence the double width.
+ */
+const Hand = () => (
+  <g transform="translate(-20 3) rotate(10)">
+    <g className="stroke-[6px]">{HAND_PARTS}</g>
+    <g className="fill-paper" stroke="none">
+      {HAND_PARTS}
+    </g>
+  </g>
+);
 
 /** Drawn around 0,0 so each body can place its own face. */
 const Face: React.FC<{ mood: MascotMood }> = ({ mood }) => {
@@ -52,9 +74,9 @@ const Face: React.FC<{ mood: MascotMood }> = ({ mood }) => {
       return (
         <>
           <path d="M-9 26Q0 32 9 26" fill="none" />
-          <g className="fill-paper">
-            <path d={HAND_PATH} transform="rotate(5)" />
-            <path d={HAND_PATH} transform="scale(-1 1) rotate(5)" />
+          <Hand />
+          <g transform="scale(-1 1)">
+            <Hand />
           </g>
         </>
       );
