@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useGamePhases } from '../hooks/useGamePhases';
+import { GameLogic } from '../services/gameLogic';
 import type { GameState, Player } from '../types/gameTypes';
 
 const player = (id: number, role: Player['role'], isEliminated = false): Player => ({
@@ -86,7 +87,11 @@ describe('Mr. White guesses the civilian word', () => {
   });
 
   it('starts a fresh description round after a wrong guess', () => {
+    const startNewRound = vi.spyOn(GameLogic, 'startNewRound');
     const { updateGameState } = run('Bakso');
+
+    // Somebody else speaks first.
+    expect(startNewRound).toHaveBeenCalledOnce();
 
     expect(updateGameState).toHaveBeenCalledWith(
       expect.objectContaining({ phase: 'description', round: 3, mrWhiteGuess: '' })

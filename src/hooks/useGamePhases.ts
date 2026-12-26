@@ -143,6 +143,7 @@ export const useGamePhases = (
     if (checkWinConditions()) return;
 
     // No winner yet: start the next round of descriptions.
+    GameLogic.startNewRound();
     updateGameState({
       phase: 'description',
       round: gameState.round + 1,
@@ -167,6 +168,7 @@ export const useGamePhases = (
     // satisfy a win condition — check before starting a new round.
     if (checkWinConditions()) return;
 
+    GameLogic.startNewRound();
     updateGameState({
       mrWhiteGuess: '',
       phase: 'description',

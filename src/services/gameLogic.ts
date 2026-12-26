@@ -1,16 +1,35 @@
 import type { Player, PlayerRole, GameState } from '../types/gameTypes';
 
 export class GameLogic {
-  // Store the random start player for consistent ordering across phases
+  // Who speaks first this round, and which way round the circle goes. Kept
+  // here so that the description and voting screens agree.
   private static startPlayerId: number | null = null;
+  private static previousStartPlayerId: number | null = null;
   private static isForward: boolean = true;
-  private static shouldRandomizeStart: boolean = false;
 
-  // Reset the random start player (call this when starting a new game)
+  /** Call when starting a new game. */
   static resetRandomStart(): void {
     this.startPlayerId = null;
-    this.isForward = true;
-    this.shouldRandomizeStart = true;
+    this.previousStartPlayerId = null;
+    this.isForward = Math.random() < 0.5;
+  }
+
+  /** Call when a new round starts, so that somebody else speaks first. */
+  static startNewRound(): void {
+    this.previousStartPlayerId = this.startPlayerId;
+    this.startPlayerId = null;
+  }
+
+  /**
+   * Never Mr. White, who would have nothing to go on, and not the same player
+   * twice in a row while there is anyone else.
+   */
+  private static pickStartPlayer(players: Player[]): number {
+    const active = this.getActivePlayers(players);
+    const eligible = active.filter(p => p.role !== 'mrwhite');
+    const fresh = eligible.filter(p => p.id !== this.previousStartPlayerId);
+    const pool = [fresh, eligible, active, players].find(group => group.length > 0)!;
+    return pool[Math.floor(Math.random() * pool.length)].id;
   }
 
   // Generate player order for the game
@@ -142,74 +161,22 @@ export class GameLogic {
     });
   }
 
-  // Get ordered players for description phase with randomized start
+  /**
+   * The seating circle, entered at this round's first speaker.
+   *
+   * The circle itself must never be rearranged. Moving Mr. White within it
+   * would give them away to anyone who remembers the previous round.
+   */
   static getDescriptionPhaseOrder(players: Player[]): Player[] {
     if (!players || players.length === 0) return [];
 
-    // Sort players by ID first
-    const sortedPlayers = [...players].sort((a, b) => a.id - b.id);
-    
-    // If we haven't set a start player yet, use the default ID order unless
-    // a new game explicitly requested a randomized start.
-    if (this.startPlayerId === null) {
-      if (!this.shouldRandomizeStart) {
-        this.startPlayerId = sortedPlayers.find(p => p.role !== 'mrwhite')?.id ?? sortedPlayers[0].id;
-      } else {
-        // Get all non-Mr. White players
-        const nonMrWhitePlayers = players.filter(p => p.role !== 'mrwhite');
-
-        // If there are no non-Mr. White players, use any player
-        if (nonMrWhitePlayers.length === 0) {
-          this.startPlayerId = players[Math.floor(Math.random() * players.length)].id;
-        } else {
-          // Pick a random non-Mr. White player as the starting point
-          this.startPlayerId = nonMrWhitePlayers[Math.floor(Math.random() * nonMrWhitePlayers.length)].id;
-        }
-
-        // Randomly decide if we're going forward or backward
-        this.isForward = Math.random() < 0.5;
-      }
-    }
-    
-    // Find the index of the start player
-    const startIndex = sortedPlayers.findIndex(p => p.id === this.startPlayerId);
-    if (startIndex === -1) return sortedPlayers; // Fallback if start player not found
-    
-    // Reorder the players starting from the random player
-    const result = [];
-    
-    if (this.isForward) {
-      // Forward order (e.g., 3,4,5,1,2 if starting with player 3)
-      for (let i = 0; i < sortedPlayers.length; i++) {
-        const index = (startIndex + i) % sortedPlayers.length;
-        result.push(sortedPlayers[index]);
-      }
-    } else {
-      // Reverse order (e.g., 3,2,1,5,4 if starting with player 3)
-      for (let i = 0; i < sortedPlayers.length; i++) {
-        let index = startIndex - i;
-        if (index < 0) index = sortedPlayers.length + index;
-        result.push(sortedPlayers[index]);
-      }
-    }
-    
-    // Mr. White must not speak first. Consumers filter out eliminated players
-    // after calling this, so the guarantee has to hold for the first ACTIVE
-    // player, not merely for index 0.
-    const firstActive = result.findIndex(p => !p.isEliminated);
-
-    if (firstActive !== -1 && result[firstActive].role === 'mrwhite') {
-      const replacement = result.findIndex(
-        (p, i) => i > firstActive && !p.isEliminated && p.role !== 'mrwhite'
-      );
-
-      if (replacement !== -1) {
-        [result[firstActive], result[replacement]] =
-          [result[replacement], result[firstActive]];
-      }
+    if (!this.getActivePlayers(players).some(p => p.id === this.startPlayerId)) {
+      this.startPlayerId = this.pickStartPlayer(players);
     }
 
-    return result;
+    const circle = [...players].sort((a, b) => (this.isForward ? a.id - b.id : b.id - a.id));
+    const start = circle.findIndex(p => p.id === this.startPlayerId);
+    return [...circle.slice(start), ...circle.slice(0, start)];
   }
 
   // Get ordered players for voting phase (same order as description, but eliminated players at the end)
