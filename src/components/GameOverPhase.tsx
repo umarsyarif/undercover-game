@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { GameLogic } from '../services/gameLogic';
 import type { GameState, PlayerRole } from '../types/gameTypes';
+import { Confetti } from './Confetti';
 import { Mascot } from './Mascot';
 import { ROLE_NAME, RoleBadge } from './RoleBadge';
 import { Panel, Screen } from './Screen';
@@ -41,14 +42,17 @@ export const GameOverPhase: React.FC<GameOverPhaseProps> = ({ gameState, winner,
         </>
       }
     >
+      <Confetti />
       <div className="flex flex-col gap-5">
         {/* On white, because a mint mascot vanishes into the mint header. */}
         <Panel className="flex flex-wrap items-center justify-center gap-3">
-          {heroes.map(player => (
+          {heroes.map((player, index) => (
             <Mascot
               key={player.id}
               playerId={player.id}
               mood="happy"
+              action="celebrate"
+              delay={index * 110}
               className={heroes.length <= 3 ? 'h-20 w-20' : 'h-12 w-12'}
             />
           ))}

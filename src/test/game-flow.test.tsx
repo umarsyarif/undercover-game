@@ -17,6 +17,12 @@ beforeAll(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
 });
 
+/** Without motion nothing waits, which keeps these tests free of timers. */
+const setReducedMotion = (matches: boolean) => {
+  window.matchMedia = vi.fn().mockReturnValue({ matches });
+};
+beforeEach(() => setReducedMotion(true));
+
 const seedWords = (...pairs: [string, string][]) =>
   localStorage.setItem(
     'gameWords',
@@ -130,6 +136,15 @@ describe('setup', () => {
 });
 
 describe('dealing', () => {
+  it('flips the card before asking for a name, and ignores a second tap', async () => {
+    setReducedMotion(false);
+    start();
+    click('Kartu 2');
+    click('Kartu 3');
+    expect(title()).toBe('Pemain 1, pilih kartu');
+    await waitFor(() => expect(title()).toBe('Siapa namamu?'));
+  });
+
   it('covers the screen between players and ends with everyone ready', () => {
     start();
     dealTo(1);
@@ -238,6 +253,23 @@ describe('elimination', () => {
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
     expect(title()).toBe('Siapa yang mencurigakan?');
     expect(screen.queryByText('Keluar')).toBeNull();
+  });
+
+  it('keeps the role out of sight, button included, until the suspense is over', async () => {
+    startVoting();
+    click('Budi');
+    click('Keluarkan Budi');
+    setReducedMotion(false);
+    fireEvent.click(await screen.findByText('Ya, keluarkan'));
+
+    await screen.findByText('Dia adalah…');
+    expect(screen.getByText(/^Budi adalah/).className).toContain('invisible');
+    expect(screen.queryByText('Lihat hasil')).toBeNull();
+
+    // Tapping skips the wait.
+    fireEvent.click(screen.getByText(/^Budi adalah/));
+    expect(screen.getByText(/^Budi adalah/).className).not.toContain('invisible');
+    expect(button('Lihat hasil').disabled).toBe(false);
   });
 
   it('reveals the role, leads to the result, and can be replayed with the same names', async () => {

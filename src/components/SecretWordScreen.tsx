@@ -112,7 +112,7 @@ export const SecretWordScreen: React.FC<SecretWordScreenProps> = ({ player, onDo
             {isVisible ? (
               <>
                 <span
-                  className="max-w-full break-words font-display font-extrabold leading-tight tracking-tight"
+                  className="word-pop max-w-full break-words font-display font-extrabold leading-tight tracking-tight"
                   style={{ fontSize: wordSize(text) }}
                 >
                   {text}
@@ -121,7 +121,13 @@ export const SecretWordScreen: React.FC<SecretWordScreenProps> = ({ player, onDo
               </>
             ) : (
               <>
-                <Mascot playerId={player.id} mood="covering" className="h-[min(11rem,20dvh)] w-[min(11rem,20dvh)]" />
+                {/* The word is gone at once; only the hands are animated. */}
+                <Mascot
+                  playerId={player.id}
+                  mood="covering"
+                  action={hasSeen ? 'cover' : undefined}
+                  className="h-[min(11rem,20dvh)] w-[min(11rem,20dvh)]"
+                />
                 <span className="font-display text-2xl font-extrabold">Tahan untuk melihat</span>
               </>
             )}

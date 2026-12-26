@@ -31,7 +31,12 @@ interface PlayerCardProps {
 export const PlayerCard: React.FC<PlayerCardProps> = ({ player, onSelect, isSelected = false }) => {
   const content = (
     <>
-      <Mascot playerId={player.id} mood={player.isEliminated ? 'out' : 'neutral'} className="h-12 w-12" />
+      <Mascot
+        playerId={player.id}
+        mood={player.isEliminated ? 'out' : 'neutral'}
+        action={isSelected ? 'nervous' : undefined}
+        className="h-12 w-12"
+      />
       <span className="line-clamp-2 max-w-full break-words text-[15px] font-bold leading-tight">{player.name}</span>
       {player.isEliminated && <span className="text-sm font-bold leading-none text-ink-muted">Keluar</span>}
     </>
@@ -56,9 +61,23 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({ player, onSelect, isSele
   );
 };
 
+interface FaceDownCardProps {
+  number: number;
+  /** Whose mascot is on the other side once it flips. */
+  playerId: number;
+  isFlipped: boolean;
+  /** Milliseconds before it is dealt in. Leave out when already on the table. */
+  dealDelay?: number;
+  onSelect: () => void;
+  disabled?: boolean;
+}
+
 /** A card nobody has taken yet. */
-export const FaceDownCard: React.FC<{ number: number; onSelect: () => void; disabled?: boolean }> = ({
+export const FaceDownCard: React.FC<FaceDownCardProps> = ({
   number,
+  playerId,
+  isFlipped,
+  dealDelay,
   onSelect,
   disabled,
 }) => (
@@ -67,12 +86,28 @@ export const FaceDownCard: React.FC<{ number: number; onSelect: () => void; disa
     aria-label={`Kartu ${number}`}
     disabled={disabled}
     onClick={onSelect}
-    className={cn(base, tappable, 'bg-paper disabled:bg-stone disabled:shadow-none')}
+    className={cn(
+      'group w-full min-w-0 rounded-2xl [perspective:600px]',
+      dealDelay !== undefined && 'card-deal'
+    )}
+    style={{ '--deal-delay': `${dealDelay ?? 0}ms` } as React.CSSProperties}
   >
-    <svg viewBox="0 0 48 48" aria-hidden="true" className="h-14 w-14 stroke-ink stroke-[3px]" strokeLinejoin="round">
-      <rect x="2" y="2" width="44" height="44" rx="10" className="fill-butter" />
-      <circle cx="24" cy="24" r="13" className="fill-paper" />
-      <path d="M24 17L31 24L24 31L17 24Z" className="fill-ink" />
-    </svg>
+    <span className={cn('card-flip', isFlipped && 'is-flipped')}>
+      <span
+        className={cn(
+          base,
+          'bg-paper shadow-hard transition-[transform,box-shadow] duration-75 group-active:translate-x-1 group-active:translate-y-1 group-active:shadow-none group-disabled:bg-stone group-disabled:shadow-none'
+        )}
+      >
+        <svg viewBox="0 0 48 48" aria-hidden="true" className="h-14 w-14 stroke-ink stroke-[3px]" strokeLinejoin="round">
+          <rect x="2" y="2" width="44" height="44" rx="10" className="fill-butter" />
+          <circle cx="24" cy="24" r="13" className="fill-paper" />
+          <path d="M24 17L31 24L24 31L17 24Z" className="fill-ink" />
+        </svg>
+      </span>
+      <span className={cn(base, 'bg-paper')}>
+        <Mascot playerId={playerId} mood="happy" className="h-14 w-14" />
+      </span>
+    </span>
   </button>
 );

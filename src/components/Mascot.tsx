@@ -2,11 +2,29 @@ import React from 'react';
 import { cn } from '@/lib/utils';
 import { mascotFor, type MascotColor, type MascotShape } from '@/lib/mascot';
 
-export type MascotMood = 'neutral' | 'talking' | 'happy' | 'out' | 'covering';
+export type MascotMood = 'neutral' | 'waving' | 'talking' | 'happy' | 'out' | 'covering';
+
+/** Plays once on mount. Change the `key` to play it again. See animations.css. */
+export type MascotAction =
+  | 'arrive'
+  | 'nod'
+  | 'shake'
+  | 'cover'
+  | 'jump'
+  | 'celebrate'
+  | 'talk'
+  | 'nervous'
+  | 'tremble'
+  | 'knockout';
 
 interface MascotProps {
   playerId: number;
   mood?: MascotMood;
+  action?: MascotAction;
+  /** Milliseconds, to make a group move one after another. */
+  delay?: number;
+  /** Blinks now and then. Only for the one mascot a screen is about. */
+  isAlive?: boolean;
   className?: string;
 }
 
@@ -59,10 +77,18 @@ const HAND_PARTS = (
  * fill, hence the double width.
  */
 const Hand = () => (
-  <g transform="translate(-20 3) rotate(10)">
+  <>
     <g className="stroke-[6px]">{HAND_PARTS}</g>
     <g className="fill-paper" stroke="none">
       {HAND_PARTS}
+    </g>
+  </>
+);
+
+const CoveringHand = () => (
+  <g className="mascot-hand">
+    <g transform="translate(-20 3) rotate(10)">
+      <Hand />
     </g>
   </g>
 );
@@ -74,9 +100,9 @@ const Face: React.FC<{ mood: MascotMood }> = ({ mood }) => {
       return (
         <>
           <path d="M-9 26Q0 32 9 26" fill="none" />
-          <Hand />
+          <CoveringHand />
           <g transform="scale(-1 1)">
-            <Hand />
+            <CoveringHand />
           </g>
         </>
       );
@@ -94,19 +120,29 @@ const Face: React.FC<{ mood: MascotMood }> = ({ mood }) => {
     default:
       return (
         <>
-          <g className="fill-ink" stroke="none">
+          <g className="mascot-eyes fill-ink" stroke="none">
             <circle cx="-16" cy="-6" r="5" />
             <circle cx="16" cy="-6" r="5" />
-            {mood === 'talking' && <ellipse cx="0" cy="15" rx="6" ry="8" />}
           </g>
-          {mood === 'neutral' && <path d="M-13 11Q0 22 13 11" fill="none" />}
+          {mood === 'talking' ? (
+            <ellipse cx="0" cy="15" rx="6" ry="8" className="mascot-mouth fill-ink" stroke="none" />
+          ) : (
+            <path d="M-13 11Q0 22 13 11" fill="none" />
+          )}
         </>
       );
   }
 };
 
 /** Decorative: the player's name is always shown next to it. */
-export const Mascot: React.FC<MascotProps> = ({ playerId, mood = 'neutral', className }) => {
+export const Mascot: React.FC<MascotProps> = ({
+  playerId,
+  mood = 'neutral',
+  action,
+  delay = 0,
+  isAlive = false,
+  className,
+}) => {
   const { shape, color } = mascotFor(playerId);
   // A triangle is narrow at eye level, so its face sits lower and smaller.
   const facePosition = shape === 'triangle' ? 'translate(50 66) scale(0.72)' : 'translate(50 50)';
@@ -119,16 +155,29 @@ export const Mascot: React.FC<MascotProps> = ({ playerId, mood = 'neutral', clas
         'shrink-0 overflow-visible stroke-ink stroke-[3px]',
         // Constant line weight at every size, so small and large mascots match.
         '[&_*]:[vector-effect:non-scaling-stroke]',
+        action && `mascot-${action}`,
+        isAlive && 'mascot-alive',
         className
       )}
+      style={delay ? ({ '--mascot-delay': `${delay}ms` } as React.CSSProperties) : undefined}
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <g className={FILL[color]}>
-        <Body shape={shape} />
-      </g>
-      <g transform={facePosition}>
-        <Face mood={mood} />
+      <g className="mascot-all">
+        <g className={FILL[color]}>
+          <Body shape={shape} />
+        </g>
+        <g transform={facePosition}>
+          <Face mood={mood} />
+        </g>
+        {/* Palm towards the viewer, so the thumb is on the side of the face. */}
+        {mood === 'waving' && (
+          <g transform="translate(76 40)">
+            <g className="mascot-wave">
+              <Hand />
+            </g>
+          </g>
+        )}
       </g>
     </svg>
   );

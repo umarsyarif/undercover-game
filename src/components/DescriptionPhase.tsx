@@ -37,7 +37,7 @@ export const DescriptionPhase: React.FC<DescriptionPhaseProps> = ({
       <ol className="flex flex-col gap-3">
         <li>
           <Panel className="flex items-center gap-5">
-            <Mascot playerId={first.id} mood="talking" className="h-20 w-20" />
+            <Mascot playerId={first.id} mood="talking" action="talk" isAlive className="h-20 w-20" />
             <span className="min-w-0 break-words font-display text-2xl font-extrabold leading-tight">
               {first.name} mulai duluan
             </span>

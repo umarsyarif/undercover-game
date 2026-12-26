@@ -27,7 +27,14 @@ export const NameScreen: React.FC<NameScreenProps> = ({ player, takenNames, onSu
       eyebrow={`Pemain ${player.id}`}
       title={
         <span className="flex items-center gap-4">
-          <Mascot playerId={player.id} className="h-14 w-14" />
+          {/* Nods at each letter: the key restarts the animation. */}
+          <Mascot
+            key={name}
+            playerId={player.id}
+            action={isTaken ? 'shake' : name ? 'nod' : undefined}
+            isAlive
+            className="h-14 w-14"
+          />
           <label htmlFor="player-name">Siapa namamu?</label>
         </span>
       }
