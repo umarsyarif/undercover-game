@@ -1,9 +1,11 @@
 import React from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { User, Skull } from 'lucide-react';
+import { ConfirmDialog } from './components/ConfirmDialog';
+import { SecretWord } from './components/SecretWord';
 import { WordManagementModal } from './components/WordManagementModal';
 import { PlayerSetup } from './components/PlayerSetup';
 import { CardSelectionPhase } from './components/CardSelectionPhase';
@@ -192,7 +194,7 @@ function App() {
           gameState={gameState}
           totalPlayers={playerManagement.totalPlayers}
           isRefreshing={wordManagement.isRefreshing}
-          onBack={handleBackToSetup}
+          onBack={() => openModal('showLeaveModal')}
           onCardSelect={gamePhases.handleCardSelect}
           onRefreshWords={handleRefreshWords}
           getPlayerByCardIndex={getPlayerByCardIndex}
@@ -254,35 +256,19 @@ function App() {
           </DialogContent>
         </Dialog>
 
-        {/* Word Reveal Modal */}
-        <Dialog open={modals.showWordModal} onOpenChange={() => closeModal('showWordModal')}>
-          <DialogContent className="max-w-sm mx-auto">
+        {/* Word reveal. No onOpenChange: dismissing it without advancing would
+            strand the player, since their card is already taken. */}
+        <Dialog open={modals.showWordModal}>
+          <DialogContent className="max-w-sm mx-auto [&>button]:hidden" aria-describedby={undefined}>
             <DialogHeader>
-              <DialogTitle className="sr-only">
-                Word Reveal for {currentPlayer?.name || `Player ${gameState.currentPlayerIndex + 1}`}
+              <DialogTitle className="text-center text-xl leading-snug">
+                {currentPlayer?.name || `Player ${gameState.currentPlayerIndex + 1}`}, ini kata rahasiamu
               </DialogTitle>
             </DialogHeader>
-            <div className="text-center py-6">
-              <div className="text-6xl mb-4">
-                {currentPlayer?.role === 'mrwhite' ? '❓' : '📝'}
-              </div>
-              <h3 className="text-2xl font-bold mb-2">
-                {currentPlayer?.name || `Player ${gameState.currentPlayerIndex + 1}`}
-              </h3>
-              <div className="bg-gray-100 p-6 rounded-lg mb-6">
-                <p className="text-xl font-semibold">
-                  {currentPlayer?.role === 'mrwhite' 
-                    ? "You're Mr. White" 
-                    : currentPlayer?.word}
-                </p>
-              </div>
-              <Button
-                onClick={handleWordRevealNext}
-                className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-full"
-              >
-                OK
-              </Button>
-            </div>
+            <SecretWord
+              text={currentPlayer?.role === 'mrwhite' ? 'Kamu Mr. White' : currentPlayer?.word ?? ''}
+              onDone={handleWordRevealNext}
+            />
           </DialogContent>
         </Dialog>
 
@@ -297,7 +283,7 @@ function App() {
       <DescriptionPhase
         orderedPlayers={orderedPlayers}
         round={gameState.round}
-        onBack={handleBackToSetup}
+        onBack={() => openModal('showLeaveModal')}
         onGoToVoting={gamePhases.handleGoToVoting}
         getRemainingCounts={getRemainingCounts}
       />
@@ -307,6 +293,7 @@ function App() {
   if (gameState.phase === 'voting') {
     // Use the voting phase order which maintains description phase order but puts eliminated players at the end
     const sortedPlayers = getVotingPhaseOrder();
+    const playerToEliminate = gameState.players.find(p => p.id === gameState.selectedPlayerToEliminate);
     
     return (
       <>
@@ -316,13 +303,24 @@ function App() {
           round={gameState.round}
           onBack={() => updateGameState({ phase: 'description' })}
           onPlayerSelect={gamePhases.handlePlayerSelect}
-          onEliminatePlayer={gamePhases.handleEliminatePlayer}
+          onEliminatePlayer={() => openModal('showConfirmEliminationModal')}
           getRemainingCounts={getRemainingCounts}
         />
 
-        {/* Elimination Confirmation Modal */}
-        <Dialog open={modals.showEliminationModal} onOpenChange={() => closeModal('showEliminationModal')}>
-          <DialogContent className="max-w-sm mx-auto">
+        <ConfirmDialog
+          isOpen={modals.showConfirmEliminationModal}
+          title={`Keluarkan ${playerToEliminate?.name}?`}
+          description="Ini tidak bisa dibatalkan."
+          confirmLabel="Ya, keluarkan"
+          cancelLabel="Batal"
+          onConfirm={gamePhases.handleEliminatePlayer}
+          onCancel={() => closeModal('showConfirmEliminationModal')}
+        />
+
+        {/* Role reveal. No onOpenChange: the player is already out, so
+            dismissing it would skip the win check and the next round. */}
+        <Dialog open={modals.showEliminationModal}>
+          <DialogContent className="max-w-sm mx-auto [&>button]:hidden" aria-describedby={undefined}>
             <DialogHeader>
               <DialogTitle className="text-center text-lg text-red-600">
                 Player Dieliminasi
@@ -398,29 +396,6 @@ function App() {
             </Card>
           </div>
         </div>
-
-        {/* Mr. White Guess Modal */}
-        <Dialog open={modals.showMrWhiteGuessModal} onOpenChange={() => closeModal('showMrWhiteGuessModal')}>
-          <DialogContent className="max-w-sm mx-auto">
-            <DialogHeader>
-              <DialogTitle className="text-center text-lg">
-                Mr. White's Guess
-              </DialogTitle>
-            </DialogHeader>
-            <div className="text-center py-4">
-              <div className="text-6xl mb-4">❓</div>
-              <p className="text-gray-600 mb-6">
-                Mr. White menebak kata civilian...
-              </p>
-              <Button
-                onClick={gamePhases.handleMrWhiteGuess}
-                className="bg-purple-600 hover:bg-purple-700 text-white px-8 py-2 rounded-full"
-              >
-                Reveal Result
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
       </>
     );
   }
@@ -479,6 +454,36 @@ function App() {
         onClose={() => closeModal('showWordManagementModal')}
         onWordsUpdated={handleWordsUpdated}
       />
+      <ConfirmDialog
+        isOpen={modals.showLeaveModal}
+        title="Keluar dari permainan?"
+        description="Semua kartu dan ronde akan hilang."
+        confirmLabel="Keluar"
+        cancelLabel="Lanjut main"
+        onConfirm={() => {
+          closeModal('showLeaveModal');
+          handleBackToSetup();
+        }}
+        onCancel={() => closeModal('showLeaveModal')}
+      />
+      {/* Lives outside the phase screens because a wrong guess leads to either
+          the next round or the results. */}
+      <Dialog open={modals.showWrongGuessModal} onOpenChange={() => closeModal('showWrongGuessModal')}>
+        <DialogContent className="max-w-sm mx-auto text-center">
+          <DialogHeader>
+            <DialogTitle className="text-center text-xl">Tebakan salah!</DialogTitle>
+            <DialogDescription className="text-center">
+              Mr. White gagal menebak kata civilian.
+            </DialogDescription>
+          </DialogHeader>
+          <Button
+            onClick={() => closeModal('showWrongGuessModal')}
+            className="bg-purple-600 hover:bg-purple-700 text-white"
+          >
+            Lanjut
+          </Button>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

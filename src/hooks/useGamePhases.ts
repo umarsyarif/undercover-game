@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import type { GameState } from '../types/gameTypes';
-
-type ModalName = 'showNameModal' | 'showWordModal' | 'showTurnModal' | 'showEliminationModal' | 'showMrWhiteGuessModal' | 'showGameOverModal' | 'showWordManagementModal';
+import type { ModalName } from './useModalManager';
 
 export const useGamePhases = (
   gameState: GameState,
@@ -130,6 +129,7 @@ export const useGamePhases = (
       eliminatedPlayer: playerToEliminate
     });
 
+    closeModal('showConfirmEliminationModal');
     openModal('showEliminationModal');
   };
 
@@ -171,13 +171,13 @@ export const useGamePhases = (
       return;
     }
 
-    // Wrong guess. Mr. White is already eliminated, so the remaining players
-    // may already satisfy a win condition — check before starting a new round.
-    const winner = checkWinConditions();
-    if (winner) {
-      openModal('showGameOverModal');
-      return;
-    }
+    // Say so, over whichever screen comes next. The message must not include
+    // the civilian word: the game may continue.
+    openModal('showWrongGuessModal');
+
+    // Mr. White is already eliminated, so the remaining players may already
+    // satisfy a win condition — check before starting a new round.
+    if (checkWinConditions()) return;
 
     updateGameState({
       mrWhiteGuess: '',

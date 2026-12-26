@@ -5,12 +5,14 @@ interface ModalState {
   showWordModal: boolean;
   showTurnModal: boolean;
   showEliminationModal: boolean;
-  showMrWhiteGuessModal: boolean;
+  showWrongGuessModal: boolean;
   showGameOverModal: boolean;
   showWordManagementModal: boolean;
+  showLeaveModal: boolean;
+  showConfirmEliminationModal: boolean;
 }
 
-type ModalName = keyof ModalState;
+export type ModalName = keyof ModalState;
 
 export const useModalManager = () => {
   const [modals, setModals] = useState<ModalState>({
@@ -18,9 +20,11 @@ export const useModalManager = () => {
     showWordModal: false,
     showTurnModal: false,
     showEliminationModal: false,
-    showMrWhiteGuessModal: false,
+    showWrongGuessModal: false,
     showGameOverModal: false,
-    showWordManagementModal: false
+    showWordManagementModal: false,
+    showLeaveModal: false,
+    showConfirmEliminationModal: false
   });
 
   const openModal = useCallback((modalName: ModalName) => {
@@ -37,9 +41,11 @@ export const useModalManager = () => {
       showWordModal: false,
       showTurnModal: false,
       showEliminationModal: false,
-      showMrWhiteGuessModal: false,
+      showWrongGuessModal: false,
       showGameOverModal: false,
-      showWordManagementModal: false
+      showWordManagementModal: false,
+      showLeaveModal: false,
+      showConfirmEliminationModal: false
     });
   }, []);
 
@@ -58,8 +64,10 @@ export const useModalManager = () => {
     showWordModal: modals.showWordModal,
     showTurnModal: modals.showTurnModal,
     showEliminationModal: modals.showEliminationModal,
-    showMrWhiteGuessModal: modals.showMrWhiteGuessModal,
+    showWrongGuessModal: modals.showWrongGuessModal,
     showGameOverModal: modals.showGameOverModal,
-    showWordManagementModal: modals.showWordManagementModal
+    showWordManagementModal: modals.showWordManagementModal,
+    showLeaveModal: modals.showLeaveModal,
+    showConfirmEliminationModal: modals.showConfirmEliminationModal
   };
 };

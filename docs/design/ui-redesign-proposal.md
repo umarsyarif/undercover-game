@@ -1,6 +1,7 @@
 # UI redesign proposal: pastel neo-brutalism
 
-Status: proposed, 2026-12-26. No app code has changed.
+Status: proposed, 2026-12-26. The flow bugs (items 1 to 6 below) are fixed in the current
+look. The restyle has not started. The separate pass-the-phone screen comes with it.
 Prototype prompt: [ui-prototype-prompt.md](ui-prototype-prompt.md)
 
 ## Decisions
@@ -75,7 +76,7 @@ All pass WCAG AA for normal text (4.5:1).
 
 1. **Tokens and base:** remove the starter CSS, set colours, shadows and fonts in Tailwind.
 2. **Components:** button, card, input, sheet, player card, mascot (inline SVG), role badge.
-3. **Flow fixes:** items 1 to 6, each with a test.
+3. **Flow:** carry over the fixes for items 1 to 6 and add the pass-the-phone screen.
 4. **Screens:** setup, dealing, describe, vote, results.
 5. **Check:** repeat the same playthroughs and accessibility scan.
 

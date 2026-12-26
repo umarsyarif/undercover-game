@@ -35,9 +35,9 @@ const stateWith = (guess: string): GameState => ({
   showingWord: false,
 });
 
-const run = (guess: string) => {
+const run = (guess: string, winner: 'civilian' | 'undercover' | 'mrwhite' | null = null) => {
   const updateGameState = vi.fn();
-  const checkWinConditions = vi.fn(() => null);
+  const checkWinConditions = vi.fn(() => winner);
   const declareWinner = vi.fn();
   const openModal = vi.fn();
 
@@ -91,5 +91,18 @@ describe('Mr. White guesses the civilian word', () => {
     expect(updateGameState).toHaveBeenCalledWith(
       expect.objectContaining({ phase: 'description', round: 3, mrWhiteGuess: '' })
     );
+  });
+
+  it('tells the group when the guess was wrong', () => {
+    // It used to move on silently, so nobody knew whether the guess counted.
+    expect(run('Teh').openModal).toHaveBeenCalledWith('showWrongGuessModal');
+    expect(run('Kopi').openModal).not.toHaveBeenCalledWith('showWrongGuessModal');
+  });
+
+  it('shows one message, not two, when a wrong guess also ends the game', () => {
+    const { openModal } = run('Teh', 'undercover');
+
+    expect(openModal).toHaveBeenCalledWith('showWrongGuessModal');
+    expect(openModal).not.toHaveBeenCalledWith('showGameOverModal');
   });
 });
