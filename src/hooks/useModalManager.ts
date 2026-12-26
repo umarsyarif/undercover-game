@@ -5,12 +5,15 @@ interface ModalState {
   showWordModal: boolean;
   showTurnModal: boolean;
   showEliminationModal: boolean;
-  showMrWhiteGuessModal: boolean;
-  showGameOverModal: boolean;
+  showWrongGuessModal: boolean;
   showWordManagementModal: boolean;
+  showLeaveModal: boolean;
+  showRulesModal: boolean;
+  showChangeWordsModal: boolean;
+  showConfirmEliminationModal: boolean;
 }
 
-type ModalName = keyof ModalState;
+export type ModalName = keyof ModalState;
 
 export const useModalManager = () => {
   const [modals, setModals] = useState<ModalState>({
@@ -18,9 +21,12 @@ export const useModalManager = () => {
     showWordModal: false,
     showTurnModal: false,
     showEliminationModal: false,
-    showMrWhiteGuessModal: false,
-    showGameOverModal: false,
-    showWordManagementModal: false
+    showWrongGuessModal: false,
+    showWordManagementModal: false,
+    showLeaveModal: false,
+    showRulesModal: false,
+    showChangeWordsModal: false,
+    showConfirmEliminationModal: false
   });
 
   const openModal = useCallback((modalName: ModalName) => {
@@ -37,9 +43,12 @@ export const useModalManager = () => {
       showWordModal: false,
       showTurnModal: false,
       showEliminationModal: false,
-      showMrWhiteGuessModal: false,
-      showGameOverModal: false,
-      showWordManagementModal: false
+      showWrongGuessModal: false,
+      showWordManagementModal: false,
+      showLeaveModal: false,
+      showRulesModal: false,
+      showChangeWordsModal: false,
+      showConfirmEliminationModal: false
     });
   }, []);
 
@@ -58,8 +67,11 @@ export const useModalManager = () => {
     showWordModal: modals.showWordModal,
     showTurnModal: modals.showTurnModal,
     showEliminationModal: modals.showEliminationModal,
-    showMrWhiteGuessModal: modals.showMrWhiteGuessModal,
-    showGameOverModal: modals.showGameOverModal,
-    showWordManagementModal: modals.showWordManagementModal
+    showWrongGuessModal: modals.showWrongGuessModal,
+    showWordManagementModal: modals.showWordManagementModal,
+    showLeaveModal: modals.showLeaveModal,
+    showRulesModal: modals.showRulesModal,
+    showChangeWordsModal: modals.showChangeWordsModal,
+    showConfirmEliminationModal: modals.showConfirmEliminationModal
   };
 };

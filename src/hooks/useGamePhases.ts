@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
+import { GameLogic } from '../services/gameLogic';
 import type { GameState } from '../types/gameTypes';
-
-type ModalName = 'showNameModal' | 'showWordModal' | 'showTurnModal' | 'showEliminationModal' | 'showMrWhiteGuessModal' | 'showGameOverModal' | 'showWordManagementModal';
+import type { ModalName } from './useModalManager';
 
 export const useGamePhases = (
   gameState: GameState,
@@ -65,38 +65,34 @@ export const useGamePhases = (
 
     closeModal('showWordModal');
 
-    // Small delay so the next player's word is not visible during the
-    // modal close transition.
-    setTimeout(() => {
-      const nextIndex = gameState.currentPlayerIndex + 1;
+    const nextIndex = gameState.currentPlayerIndex + 1;
 
-      if (nextIndex < totalPlayers) {
-        updateGameState({
-          currentPlayerIndex: nextIndex,
-          selectedCard: null,
-          players: updatedPlayers
-        });
-
-        // The turn modal announces a player by name. An unnamed next player
-        // goes straight to the name prompt from handleCardSelect, so
-        // announcing them first would be a spurious extra step.
-        if (updatedPlayers[nextIndex]?.name.trim()) {
-          openModal('showTurnModal');
-        }
-      } else {
-        updateGameState({
-          phase: 'description',
-          currentPlayerIndex: 0,
-          players: updatedPlayers
-        });
-      }
-    }, 200);
+    if (nextIndex < totalPlayers) {
+      updateGameState({
+        currentPlayerIndex: nextIndex,
+        selectedCard: null,
+        players: updatedPlayers
+      });
+      // Covers the screen until the next player has the phone.
+      openModal('showTurnModal');
+    } else {
+      updateGameState({
+        phase: 'ready',
+        currentPlayerIndex: 0,
+        players: updatedPlayers
+      });
+    }
   };
 
   // Handle turn modal next
   const handleTurnModalNext = () => {
     closeModal('showTurnModal');
     // The player will now select a card from the card selection screen
+  };
+
+  // Everyone has seen their word
+  const handleStartDescription = () => {
+    updateGameState({ phase: 'description' });
   };
 
   // Handle go to voting
@@ -130,6 +126,7 @@ export const useGamePhases = (
       eliminatedPlayer: playerToEliminate
     });
 
+    closeModal('showConfirmEliminationModal');
     openModal('showEliminationModal');
   };
 
@@ -143,11 +140,7 @@ export const useGamePhases = (
       return;
     }
 
-    const winner = checkWinConditions();
-    if (winner) {
-      openModal('showGameOverModal');
-      return;
-    }
+    if (checkWinConditions()) return;
 
     // No winner yet: start the next round of descriptions.
     updateGameState({
@@ -160,36 +153,29 @@ export const useGamePhases = (
 
   // Handle Mr. White guess
   const handleMrWhiteGuess = useCallback(() => {
-    const isCorrect =
-      gameState.mrWhiteGuess.toLowerCase().trim() ===
-      gameState.gameWords.civilian.toLowerCase().trim();
-    if (isCorrect) {
+    if (GameLogic.isCorrectGuess(gameState)) {
       // declareWinner, not updateGameState — ending the game must also mark the
       // pair as played, or "Lanjut" can draw it again.
       declareWinner('mrwhite');
-      openModal('showGameOverModal');
       return;
     }
 
-    // Wrong guess. Mr. White is already eliminated, so the remaining players
-    // may already satisfy a win condition — check before starting a new round.
-    const winner = checkWinConditions();
-    if (winner) {
-      openModal('showGameOverModal');
-      return;
-    }
+    // Say so before whichever screen comes next.
+    openModal('showWrongGuessModal');
+
+    // Mr. White is already eliminated, so the remaining players may already
+    // satisfy a win condition — check before starting a new round.
+    if (checkWinConditions()) return;
 
     updateGameState({
       mrWhiteGuess: '',
       phase: 'description',
       round: gameState.round + 1,
-      eliminatedPlayer: null,
+      // eliminatedPlayer stays: the wrong-guess screen still names them.
       selectedPlayerToEliminate: null
     });
   }, [
-    gameState.mrWhiteGuess,
-    gameState.gameWords.civilian,
-    gameState.round,
+    gameState,
     updateGameState,
     openModal,
     checkWinConditions,
@@ -211,6 +197,7 @@ export const useGamePhases = (
     handleNameSubmit,
     handleWordRevealNext,
     handleTurnModalNext,
+    handleStartDescription,
     handleGoToVoting,
     handlePlayerSelect,
     handleEliminatePlayer,

@@ -1,87 +1,75 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { GameHeader } from './GameHeader';
-import { GameStatus } from './GameStatus';
-import { GameCard } from './GameCard';
 import type { Player } from '../types/gameTypes';
+import { CardGrid, PlayerCard } from './PlayerCard';
+import { Chip, Screen } from './Screen';
 
 interface VotingPhaseProps {
   sortedPlayers: Player[];
-  selectedPlayerToEliminate: number | null;
+  selectedPlayer?: Player;
   round: number;
   onBack: () => void;
+  onHelp: () => void;
   onPlayerSelect: (playerId: number) => void;
-  onEliminatePlayer: () => void;
-  getRemainingCounts: () => { undercovers: number; mrWhites: number; total: number };
+  onEliminate: () => void;
 }
 
 export const VotingPhase: React.FC<VotingPhaseProps> = ({
   sortedPlayers,
-  selectedPlayerToEliminate,
+  selectedPlayer,
   round,
   onBack,
+  onHelp,
   onPlayerSelect,
-  onEliminatePlayer,
-  getRemainingCounts
+  onEliminate,
 }) => {
-  const remainingCounts = getRemainingCounts();
+  const gridRef = useRef<HTMLDivElement>(null);
+  const selectedId = selectedPlayer?.id;
+
+  // Everyone looks at the suspect. Measured, because the number of columns
+  // depends on the screen.
+  useLayoutEffect(() => {
+    const cards = gridRef.current?.querySelectorAll<HTMLElement>('button');
+    const suspect = gridRef.current?.querySelector('[aria-pressed="true"]')?.getBoundingClientRect();
+    if (!cards || !suspect) return;
+
+    cards.forEach(card => {
+      const rect = card.getBoundingClientRect();
+      const x = suspect.left - rect.left;
+      const y = suspect.top - rect.top;
+      const distance = Math.hypot(x, y) || 1;
+      card.style.setProperty('--look-x', `${(x / distance) * 7}px`);
+      card.style.setProperty('--look-y', `${(y / distance) * 7}px`);
+    });
+  }, [selectedId]);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-orange-50 via-white to-orange-100 w-screen">
-      <GameHeader
-        title="Waktu Eliminasi"
-        subtitle="Diskusikan siapa yang harus dihilangkan dan kemudian pilih semua secara bersamaan dengan menunjuk jari!"
-        onBack={onBack}
-        variant="voting"
-      />
-
-      <GameStatus
-        remainingCounts={remainingCounts}
-        round={round}
-        variant="elimination"
-      />
-
-      {/* Players Grid - Same layout as description phase */}
-      <div className="flex-1 p-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {sortedPlayers.map((player) => {
-              const isSelected = selectedPlayerToEliminate === player.id;
-              const isEliminated = player.isEliminated;
-              
-              return (
-                <GameCard
-                  key={player.id}
-                  index={player.id}
-                  player={player}
-                  isSelected={isSelected}
-                  isAvailable={!isEliminated}
-                  onClick={() => !isEliminated && onPlayerSelect(player.id)}
-                  variant="voting"
-                  showEliminated={true}
-                />
-              );
-            })}
-          </div>
-        </div>
+    <Screen
+      wide
+      tone="peach"
+      onBack={onBack}
+      onHelp={onHelp}
+      eyebrow={<Chip>Ronde {round}</Chip>}
+      title="Siapa yang mencurigakan?"
+      subtitle="Hitungan ketiga, tunjuk bersamaan!"
+      footer={
+        <Button onClick={onEliminate} disabled={!selectedPlayer}>
+          {selectedPlayer ? `Keluarkan ${selectedPlayer.name}` : 'Pilih satu pemain'}
+        </Button>
+      }
+    >
+      <div ref={gridRef}>
+        <CardGrid count={sortedPlayers.length}>
+          {sortedPlayers.map(player => (
+            <PlayerCard
+              key={player.id}
+              player={player}
+              isSelected={player === selectedPlayer}
+              onSelect={player.isEliminated ? undefined : () => onPlayerSelect(player.id)}
+            />
+          ))}
+        </CardGrid>
       </div>
-
-      {/* Eliminate Button */}
-      <div className="fixed bottom-6 left-4 right-4 sm:left-6 sm:right-6 lg:left-1/2 lg:right-auto lg:transform lg:-translate-x-1/2 lg:w-full lg:max-w-lg lg:px-0">
-        <div className="px-6 sm:px-8 lg:px-6">
-          <Button 
-            onClick={onEliminatePlayer}
-            disabled={selectedPlayerToEliminate === null}
-            className={`w-full py-4 text-lg font-semibold rounded-2xl shadow-lg transition-all duration-200 ${
-              selectedPlayerToEliminate !== null
-                ? 'bg-red-600 hover:bg-red-700 text-white'
-                : 'bg-gray-300 text-gray-500 cursor-not-allowed'
-            }`}
-          >
-            Eliminasi Player
-          </Button>
-        </div>
-      </div>
-    </div>
+    </Screen>
   );
 };

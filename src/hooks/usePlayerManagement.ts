@@ -12,7 +12,6 @@ export const usePlayerManagement = () => {
   const [undercover, setUndercover] = useState(1);
   const [mrWhite, setMrWhite] = useState(0);
   const [civilians, setCivilians] = useState(2);
-  const [playerName, setPlayerName] = useState('');
 
   // Calculate civilians whenever other values change
   useEffect(() => {
@@ -41,8 +40,10 @@ export const usePlayerManagement = () => {
   }, [undercover, mrWhite, totalPlayers]);
 
   const canDecreaseUndercover = useCallback(() => {
-    return undercover > 0 && (undercover > 1 || mrWhite > 0);
-  }, [undercover, mrWhite]);
+    // Zero is allowed on the way to swapping the only Undercover for a Mr. White;
+    // the start button stays disabled until there is at least one of either.
+    return undercover > 0;
+  }, [undercover]);
 
   const canIncreaseMrWhite = useCallback(() => {
     const newTotal = undercover + (mrWhite + 1);
@@ -82,10 +83,6 @@ export const usePlayerManagement = () => {
     }
   }, [canIncreaseMrWhite, canDecreaseMrWhite]);
 
-  const resetPlayerName = useCallback(() => {
-    setPlayerName('');
-  }, []);
-
   const getPlayerConfig = useCallback((): PlayerConfig => ({
     totalPlayers,
     undercover,
@@ -99,15 +96,12 @@ export const usePlayerManagement = () => {
     undercover,
     mrWhite,
     civilians,
-    playerName,
     
     // Setters
     setTotalPlayers,
     setUndercover,
     setMrWhite,
     setCivilians,
-    setPlayerName,
-    resetPlayerName,
     
     // Validation functions
     canIncreaseUndercover,

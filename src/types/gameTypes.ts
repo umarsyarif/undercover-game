@@ -1,4 +1,4 @@
-export type GamePhase = 'setup' | 'card-selection' | 'name-input' | 'word-reveal' | 'word-transition' | 'description' | 'voting' | 'mr-white-guess' | 'game-over';
+export type GamePhase = 'setup' | 'card-selection' | 'ready' | 'description' | 'voting' | 'mr-white-guess' | 'game-over';
 export type PlayerRole = 'civilian' | 'undercover' | 'mrwhite';
 
 export interface Player {

@@ -1,0 +1,179 @@
+/*
+ * Mascot and card motion. Rules this file keeps to:
+ * - Motion never delays a tap, except the card flip (450ms) and the role
+ *   reveal (900ms, a tap skips it).
+ * - Nothing about it may differ between roles while roles are secret.
+ * - Only a blink loops, and only on a screen's single main mascot.
+ * index.css turns all of it off for people who prefer reduced motion.
+ */
+
+/* --- Mascot parts --- */
+.mascot-all {
+  transform-origin: 50% 96%;
+}
+.mascot-eyes,
+.mascot-mouth {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.mascot-eyes {
+  /* VotingPhase points everyone's eyes at the suspect through these. */
+  transform: translate(var(--look-x, 0), var(--look-y, 0));
+  transition: transform 180ms;
+}
+.mascot-alive .mascot-eyes {
+  animation: mascot-blink 3.4s 1s infinite;
+}
+.mascot-wave {
+  transform: translate(20px, -6px) rotate(-18deg);
+}
+
+/* --- Mascot actions --- */
+.mascot-arrive .mascot-all {
+  animation: mascot-arrive 500ms ease-out both;
+}
+.mascot-arrive .mascot-wave {
+  animation: mascot-wave 1.1s 380ms both;
+}
+.mascot-nod .mascot-all {
+  animation: mascot-nod 160ms;
+}
+.mascot-shake .mascot-all {
+  animation: mascot-shake 360ms;
+}
+.mascot-cover .mascot-all {
+  animation: mascot-squash 240ms;
+}
+.mascot-cover .mascot-hand {
+  animation: mascot-cover 150ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mascot-jump .mascot-all {
+  animation: mascot-jump 500ms var(--mascot-delay, 0ms);
+}
+.mascot-celebrate .mascot-all {
+  animation: mascot-jump 550ms var(--mascot-delay, 0ms) 3;
+}
+.mascot-talk .mascot-all {
+  animation: mascot-lean 840ms 2;
+}
+.mascot-talk .mascot-mouth {
+  animation: mascot-talk 420ms 4;
+}
+.mascot-nervous .mascot-all {
+  animation: mascot-nervous 160ms 5;
+}
+.mascot-tremble .mascot-all {
+  animation: mascot-tremble 100ms infinite;
+}
+.mascot-knockout .mascot-all {
+  animation: mascot-knockout 300ms both;
+}
+
+@keyframes mascot-blink {
+  0%, 94%, 100% { transform: scaleY(1); }
+  97% { transform: scaleY(0.1); }
+}
+@keyframes mascot-arrive {
+  0% { transform: translateX(-260px) rotate(-16deg); opacity: 0; }
+  20% { opacity: 1; }
+  60% { transform: translateX(14px) rotate(7deg); }
+  80% { transform: translateX(-5px) rotate(-3deg); }
+  100% { transform: none; }
+}
+@keyframes mascot-wave {
+  0% { transform: translate(-14px, 24px) rotate(-40deg) scale(0.4); opacity: 0; }
+  8% { opacity: 1; }
+  22%, 58% { transform: translate(20px, -6px) rotate(12deg); }
+  40%, 76% { transform: translate(20px, -6px) rotate(-26deg); }
+  100% { transform: translate(20px, -6px) rotate(-18deg); }
+}
+@keyframes mascot-nod {
+  40% { transform: translateY(3px) scale(1.06, 0.93); }
+}
+@keyframes mascot-shake {
+  20%, 60% { transform: translateX(-7px) rotate(-4deg); }
+  40%, 80% { transform: translateX(7px) rotate(4deg); }
+}
+@keyframes mascot-squash {
+  50% { transform: scale(1.09, 0.9); }
+}
+@keyframes mascot-cover {
+  from { transform: translate(-12px, 9px) rotate(-22deg); }
+}
+@keyframes mascot-jump {
+  0%, 100% { transform: none; }
+  12% { transform: scale(1.1, 0.86); }
+  45% { transform: translateY(-26px) scale(0.95, 1.07); }
+  78% { transform: scale(1.07, 0.92); }
+}
+@keyframes mascot-lean {
+  50% { transform: rotate(-4deg); }
+}
+@keyframes mascot-talk {
+  25% { transform: scale(1.15, 0.35); }
+  50% { transform: scale(0.8, 1.15); }
+  75% { transform: scale(1.1, 0.55); }
+}
+@keyframes mascot-nervous {
+  25% { transform: translateX(-2px) rotate(-2deg); }
+  75% { transform: translateX(2px) rotate(2deg); }
+}
+@keyframes mascot-tremble {
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+@keyframes mascot-knockout {
+  35% { transform: scale(1.14, 0.8); }
+  100% { transform: rotate(-7deg); }
+}
+
+/* --- Cards --- */
+.card-deal {
+  animation: card-deal 260ms var(--deal-delay, 0ms) ease-out backwards;
+}
+.card-flip {
+  display: grid;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 320ms cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.card-flip.is-flipped,
+.card-flip > :last-child {
+  transform: rotateY(180deg);
+}
+.card-flip > * {
+  grid-area: 1 / 1;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+@keyframes card-deal {
+  from { transform: translateY(150px) rotate(14deg); opacity: 0; }
+}
+
+/* --- Role reveal and secret word --- */
+.panel-thud {
+  animation: panel-thud 160ms 140ms;
+}
+.word-pop {
+  animation: word-pop 160ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes panel-thud {
+  30% { transform: translateY(5px); }
+}
+@keyframes word-pop {
+  from { transform: scale(0.6); }
+}
+
+/* --- Confetti --- */
+.confetti {
+  animation: confetti-fall 1.3s cubic-bezier(0.3, 0.1, 0.7, 1) both;
+}
+@keyframes confetti-fall {
+  from { transform: translateY(-40px); }
+  /* Hidden at the end, not just off screen: when Safari's toolbar shrinks, the
+     screen grows and would uncover pieces resting below the old edge. */
+  to { transform: translateY(105lvh) rotate(380deg); visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .confetti { display: none; }
+}

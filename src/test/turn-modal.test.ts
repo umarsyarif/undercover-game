@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useGamePhases } from '../hooks/useGamePhases';
 import type { GameState, Player } from '../types/gameTypes';
@@ -30,16 +30,14 @@ const stateWith = (players: Player[], currentPlayerIndex: number): GameState => 
   showingWord: false,
 });
 
-describe('turn modal announces the NEXT player', () => {
-  beforeEach(() => { vi.useFakeTimers(); });
-  afterEach(() => { vi.useRealTimers(); });
-
+describe('passing the phone between players', () => {
   const revealAndAdvance = (players: Player[], currentPlayerIndex: number) => {
     const openModal = vi.fn();
+    const updateGameState = vi.fn();
     const { result } = renderHook(() =>
       useGamePhases(
         stateWith(players, currentPlayerIndex),
-        vi.fn(),
+        updateGameState,
         vi.fn(),
         vi.fn(),
         openModal,
@@ -48,28 +46,25 @@ describe('turn modal announces the NEXT player', () => {
     );
 
     result.current.handleWordRevealNext(players.length);
-    vi.runAllTimers();
 
-    return openModal;
+    return { openModal, updateGameState };
   };
 
-  it('stays silent when the next player has no name yet', () => {
-    // The regression: player 1 is named, so a predicate reading the CURRENT
-    // player would wrongly announce unnamed player 2.
-    const openModal = revealAndAdvance([player(1, 'Ana'), player(2, '')], 0);
-
-    expect(openModal).not.toHaveBeenCalledWith('showTurnModal');
-  });
-
-  it('announces the next player when they already have a name', () => {
-    const openModal = revealAndAdvance([player(1, 'Ana'), player(2, 'Budi')], 0);
+  it.each([
+    ['has a name', 'Budi'],
+    // PassPhoneScreen shows "pemain 2" here, never the previous player's name.
+    ['has no name yet', ''],
+  ])('covers the screen when the next player %s', (_, nextName) => {
+    const { openModal, updateGameState } = revealAndAdvance([player(1, 'Ana'), player(2, nextName)], 0);
 
     expect(openModal).toHaveBeenCalledWith('showTurnModal');
+    expect(updateGameState).toHaveBeenCalledWith(expect.objectContaining({ currentPlayerIndex: 1 }));
   });
 
-  it('announces nobody after the last player reveals', () => {
-    const openModal = revealAndAdvance([player(1, 'Ana'), player(2, 'Budi')], 1);
+  it('finishes dealing after the last player reveals', () => {
+    const { openModal, updateGameState } = revealAndAdvance([player(1, 'Ana'), player(2, 'Budi')], 1);
 
     expect(openModal).not.toHaveBeenCalledWith('showTurnModal');
+    expect(updateGameState).toHaveBeenCalledWith(expect.objectContaining({ phase: 'ready' }));
   });
 });

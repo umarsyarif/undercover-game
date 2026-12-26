@@ -1,80 +1,79 @@
-import React from 'react';
-import { GameHeader } from './GameHeader';
-import { GameStatus } from './GameStatus';
-import { GameCard } from './GameCard';
-import { RefreshButton } from './RefreshButton';
-import type { GameState, Player } from '../types/gameTypes';
+import React, { useEffect, useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
+import { prefersReducedMotion } from '@/lib/motion';
+import type { Player } from '../types/gameTypes';
+import { CardGrid, FaceDownCard, PlayerCard } from './PlayerCard';
+import { Screen, type GameActions } from './Screen';
 
-interface CardSelectionPhaseProps {
-  gameState: GameState;
-  totalPlayers: number;
+/** Long enough to see your mascot on the other side. */
+const FLIP_MS = 450;
+
+interface CardSelectionPhaseProps extends GameActions {
+  players: Player[];
+  currentPlayer: Player;
   isRefreshing: boolean;
-  onBack: () => void;
   onCardSelect: (cardIndex: number) => void;
   onRefreshWords: () => void;
-  getPlayerByCardIndex: (cardIndex: number) => Player | undefined | null;
-  isCardAvailable: (cardIndex: number) => boolean;
-  getRemainingCounts: () => { undercovers: number; mrWhites: number; total: number };
 }
 
 export const CardSelectionPhase: React.FC<CardSelectionPhaseProps> = ({
-  gameState,
-  totalPlayers,
+  players,
+  currentPlayer,
   isRefreshing,
-  onBack,
   onCardSelect,
   onRefreshWords,
-  getPlayerByCardIndex,
-  isCardAvailable,
-  getRemainingCounts
+  ...actions
 }) => {
-  const remainingCounts = getRemainingCounts();
+  const [flippedCard, setFlippedCard] = useState<number | null>(null);
+  const flipTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(flipTimer.current), []);
+
+  const pickCard = (cardIndex: number) => {
+    if (flippedCard !== null) return;
+    if (prefersReducedMotion()) {
+      onCardSelect(cardIndex);
+      return;
+    }
+    setFlippedCard(cardIndex);
+    flipTimer.current = setTimeout(() => onCardSelect(cardIndex), FLIP_MS);
+  };
+
+  // Only the first player sees the cards being dealt; for everyone after that
+  // they are already on the table.
+  const isFreshDeal = players.every(p => p.cardIndex < 0);
+  const dealStep = Math.min(35, 200 / players.length);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-100 w-screen">
-      <GameHeader
-        title={`Player ${gameState.currentPlayerIndex + 1}`}
-        subtitle="Pilih kartu"
-        onBack={onBack}
-        variant="card-selection"
-      />
-
-      <GameStatus
-        remainingCounts={remainingCounts}
-        round={gameState.round}
-      />
-
-      {/* Cards Grid - Same layout as description phase */}
-      <div className="flex-1 p-6">
-        <div className="max-w-4xl mx-auto">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 mb-8">
-            {Array.from({ length: totalPlayers }, (_, index) => {
-              const playerAtCard = getPlayerByCardIndex(index);
-              const isSelected = gameState.selectedCard === index;
-              const isAvailable = isCardAvailable(index);
-              
-              return (
-                <GameCard
-                  key={index}
-                  index={index}
-                  player={playerAtCard}
-                  isSelected={isSelected}
-                  isAvailable={isAvailable}
-                  onClick={() => isAvailable && onCardSelect(index)}
-                  variant="selection"
-                />
-              );
-            })}
-          </div>
-
-          <div className="flex justify-center">
-            <RefreshButton
-              onClick={onRefreshWords}
-              isRefreshing={isRefreshing}
+    <Screen
+      {...actions}
+      wide
+      tone="butter"
+      eyebrow={`${players.indexOf(currentPlayer) + 1} dari ${players.length}`}
+      title={`${currentPlayer.name || `Pemain ${currentPlayer.id}`}, pilih kartu`}
+      footer={
+        <Button variant="outline" onClick={onRefreshWords} disabled={isRefreshing || flippedCard !== null}>
+          {isRefreshing ? 'Mengganti kata…' : 'Ganti pasangan kata'}
+        </Button>
+      }
+    >
+      <CardGrid count={players.length}>
+        {players.map((_, index) => {
+          const owner = players.find(p => p.cardIndex === index);
+          return owner ? (
+            <PlayerCard key={index} player={owner} />
+          ) : (
+            <FaceDownCard
+              key={index}
+              number={index + 1}
+              playerId={currentPlayer.id}
+              isFlipped={flippedCard === index}
+              dealDelay={isFreshDeal ? index * dealStep : undefined}
+              onSelect={() => pickCard(index)}
+              disabled={isRefreshing}
             />
-          </div>
-        </div>
-      </div>
-    </div>
+          );
+        })}
+      </CardGrid>
+    </Screen>
   );
 };

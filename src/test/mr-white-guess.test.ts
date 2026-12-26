@@ -91,5 +91,15 @@ describe('Mr. White guesses the civilian word', () => {
     expect(updateGameState).toHaveBeenCalledWith(
       expect.objectContaining({ phase: 'description', round: 3, mrWhiteGuess: '' })
     );
+    // The wrong-guess screen still has to say who guessed.
+    expect(updateGameState).not.toHaveBeenCalledWith(
+      expect.objectContaining({ eliminatedPlayer: null })
+    );
+  });
+
+  it('tells the group when the guess was wrong', () => {
+    // It used to move on silently, so nobody knew whether the guess counted.
+    expect(run('Teh').openModal).toHaveBeenCalledWith('showWrongGuessModal');
+    expect(run('Kopi').openModal).not.toHaveBeenCalledWith('showWrongGuessModal');
   });
 });
