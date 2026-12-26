@@ -55,7 +55,17 @@ export const PlayerSetup: React.FC<PlayerSetupProps> = ({
   return (
     <Screen
       tone="lavender"
-      title="Undercover"
+      title={
+        // Sized by screen width, so the name stays whole on the smallest phones.
+        <span className="flex items-center gap-3 text-[min(2.25rem,9vw)]">
+          <img
+            src="/favicon.svg"
+            alt=""
+            className="-my-1 aspect-square w-[min(4rem,15vw)] rounded-xl border-3 border-ink"
+          />
+          Undercover
+        </span>
+      }
       onHelp={onHelp}
       footer={
         <Button onClick={onStart} disabled={!canStart}>
@@ -64,9 +74,9 @@ export const PlayerSetup: React.FC<PlayerSetupProps> = ({
       }
     >
       <div className="flex flex-col gap-5">
-        <Panel>
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-2xl font-extrabold leading-tight">Jumlah pemain</h2>
+        <Panel className="px-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="flex-1 basis-0 font-display text-2xl font-extrabold leading-tight">Jumlah pemain</h2>
             <Stepper
               large
               label="pemain"
