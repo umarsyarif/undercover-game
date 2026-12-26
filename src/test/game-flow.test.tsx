@@ -5,7 +5,7 @@ import App from '../App';
 // Drives the real App with its default setup: 3 players, 1 Undercover.
 
 const WORDS = /^(Kopi|Teh|Kucing|Anjing)$/;
-const NAMES = ['Ana', 'Budi', 'Cici'];
+const NAMES = ['Ana', 'Budi', 'Cici', 'Dodi', 'Eka'];
 
 beforeAll(() => {
   // Radix's slider measures itself; jsdom has no ResizeObserver.
@@ -287,5 +287,38 @@ describe('elimination', () => {
 
     click(/^Main lagi/);
     expect(title()).toBe('Oper HP ke Ana');
+  });
+});
+
+describe('the next round', () => {
+  it('starts with a different speaker', async () => {
+    render(<App />);
+    click('Tambah pemain');
+    click('Tambah pemain');
+    click('Mulai');
+
+    // With 5 players the game goes on only if a Civilian is voted out.
+    const civilians: string[] = [];
+    for (const [i, name] of NAMES.entries()) {
+      if (i > 0) click('Saya siap');
+      enterName(name);
+      click('Ketuk untuk melihat saja');
+      if (screen.queryByText('Kopi')) civilians.push(name);
+      click('Sudah, sembunyikan');
+    }
+    click('Mulai deskripsi');
+
+    const firstSpeaker = () => screen.getByText(/ mulai duluan$/).textContent;
+    const roundOne = firstSpeaker();
+    // Someone who did not start, so that a new starter is not just a vacancy.
+    const votedOut = civilians.find(name => !roundOne?.startsWith(name))!;
+
+    click('Lanjut ke voting');
+    click(votedOut);
+    click(`Keluarkan ${votedOut}`);
+    fireEvent.click(await screen.findByText('Ya, keluarkan'));
+    fireEvent.click(await screen.findByText('Lanjut ke ronde 2'));
+
+    expect(firstSpeaker()).not.toBe(roundOne);
   });
 });

@@ -408,4 +408,71 @@ describe('Card Ordering Logic', () => {
       }
     });
   });
+
+  describe('from one round to the next', () => {
+    const table = (mrWhiteId: number): Player[] =>
+      [1, 2, 3, 4, 5].map(id => ({
+        id,
+        name: `Player ${id}`,
+        role: id === mrWhiteId ? 'mrwhite' : 'civilian',
+        word: '',
+        isEliminated: false,
+        hasRevealed: true,
+        cardIndex: id - 1,
+      }));
+    const speakingOrder = (players: Player[]) =>
+      GameLogic.getDescriptionPhaseOrder(players)
+        .filter(p => !p.isEliminated)
+        .map(p => p.id);
+
+    it.each([
+      ['the first speaker', 0],
+      ['somebody else', 2],
+    ])('changes the starter but not the circle when %s is voted out', (_, votedOut) => {
+      for (let i = 0; i < 300; i++) {
+        const players = table((i % 5) + 1);
+        GameLogic.resetRandomStart();
+        const before = speakingOrder(players);
+        players.find(p => p.id === before[votedOut])!.isEliminated = true;
+        GameLogic.startNewRound();
+        const after = speakingOrder(players);
+
+        expect(after[0]).not.toBe(before[0]);
+        expect(players.find(p => p.id === after[0])!.role).not.toBe('mrwhite');
+
+        // Same circle, minus one: otherwise the change points at Mr. White.
+        const seats = before.filter((_, index) => index !== votedOut);
+        const start = seats.indexOf(after[0]);
+        expect(after).toEqual([...seats.slice(start), ...seats.slice(0, start)]);
+      }
+    });
+
+    it('keeps the order for the whole round', () => {
+      const players = table(1);
+      GameLogic.resetRandomStart();
+      GameLogic.startNewRound();
+      const order = speakingOrder(players);
+      for (let i = 0; i < 20; i++) expect(speakingOrder(players)).toEqual(order);
+    });
+
+    it('lets everyone but Mr. White start', () => {
+      const players = table(3);
+      const starters = new Set<number>();
+      GameLogic.resetRandomStart();
+      for (let i = 0; i < 200; i++) {
+        GameLogic.startNewRound();
+        starters.add(speakingOrder(players)[0]);
+      }
+      expect([...starters].sort()).toEqual([1, 2, 4, 5]);
+    });
+
+    it('repeats the starter when only they can go first', () => {
+      const players = table(1);
+      players.slice(2).forEach(p => (p.isEliminated = true));
+      GameLogic.resetRandomStart();
+      expect(speakingOrder(players)[0]).toBe(2);
+      GameLogic.startNewRound();
+      expect(speakingOrder(players)[0]).toBe(2);
+    });
+  });
 });
