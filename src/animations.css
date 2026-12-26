@@ -170,7 +170,9 @@
 }
 @keyframes confetti-fall {
   from { transform: translateY(-40px); }
-  to { transform: translateY(105dvh) rotate(380deg); }
+  /* Hidden at the end, not just off screen: when Safari's toolbar shrinks, the
+     screen grows and would uncover pieces resting below the old edge. */
+  to { transform: translateY(105lvh) rotate(380deg); visibility: hidden; }
 }
 @media (prefers-reduced-motion: reduce) {
   .confetti { display: none; }
