@@ -121,7 +121,12 @@ export class WordService {
         signal: controller.signal,
       });
     } catch {
-      throw new WordFetchError('upstream_error', 'Gagal menghubungi server. Periksa koneksi.');
+      throw new WordFetchError(
+        'upstream_error',
+        navigator.onLine
+          ? 'Gagal menghubungi server. Periksa koneksi.'
+          : 'Tidak ada internet. Kata baru hanya bisa diambil saat online.'
+      );
     } finally {
       clearTimeout(timer);
     }

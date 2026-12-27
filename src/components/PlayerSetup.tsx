@@ -2,6 +2,7 @@ import React from 'react';
 import { Layers } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
+import { useIsStored } from '@/lib/offline';
 import { RoleBadge } from './RoleBadge';
 import { Panel, Screen } from './Screen';
 import { SoundToggle } from './SoundToggle';
@@ -48,6 +49,7 @@ export const PlayerSetup: React.FC<PlayerSetupProps> = ({
   onManageWords,
   onHelp,
 }) => {
+  const isStored = useIsStored();
   const problem = canStart
     ? null
     : undercover + mrWhite === 0
@@ -148,7 +150,10 @@ export const PlayerSetup: React.FC<PlayerSetupProps> = ({
           <SoundToggle />
         </div>
 
-        <p className="mt-auto text-center text-sm font-medium text-ink-muted">v{version}</p>
+        <p className="mt-auto text-center text-sm font-medium text-ink-muted">
+          v{version}
+          {isStored && ' · Siap dipakai offline'}
+        </p>
       </div>
     </Screen>
   );

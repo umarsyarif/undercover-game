@@ -22,6 +22,7 @@ For detailed game rules, see [GAME_RULE.md](docs/GAME_RULE.md).
 - Real-time game state management
 - Player elimination tracking
 - Resumes a game in progress after the app is closed
+- Works offline once it has been opened online, except for fetching new words
 - Win condition detection for all roles
 
 ## Development

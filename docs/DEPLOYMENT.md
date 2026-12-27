@@ -39,6 +39,20 @@ npm run build
 npx wrangler pages deploy dist --project-name=undercover-game
 ```
 
+## Offline and updates
+
+The build writes `/sw.js`, a service worker that stores the whole app on the
+phone (`src/service-worker.js`, set up in `vite.config.ts`). Phones open the
+stored version first and fetch a new one in the background, so a deploy shows up
+a few seconds after opening the app, or the next time if somebody is already
+using it.
+
+Never just delete the service worker: phones would keep the last stored version.
+To retire it, deploy a `/sw.js` that deletes its caches and unregisters itself.
+
+It only runs in the production build. To try it, run `npm run build` and
+`npx vite preview`.
+
 ## Local development
 
 The Vite dev server does not serve `/api/words`. Two terminals:
