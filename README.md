@@ -21,6 +21,7 @@ For detailed game rules, see [GAME_RULE.md](docs/GAME_RULE.md).
 - Multiple game phases (setup, description, voting, game over)
 - Real-time game state management
 - Player elimination tracking
+- Resumes a game in progress after the app is closed
 - Win condition detection for all roles
 
 ## Development

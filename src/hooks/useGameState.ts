@@ -10,8 +10,8 @@ interface GameConfig {
   civilians: number;
 }
 
-export const useGameState = () => {
-  const [gameState, setGameState] = useState<GameState>({
+export const useGameState = (initial?: GameState) => {
+  const [gameState, setGameState] = useState<GameState>(initial ?? {
     phase: 'setup',
     undercoverCount: 0,
     mrWhiteCount: 0,

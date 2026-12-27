@@ -1,5 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
+import { clearSavedGame } from '../services/savedGame';
 import { Mascot } from './Mascot';
 
 interface Props {
@@ -43,12 +44,13 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   handleRetry = () => {
-    // Reset error state to retry rendering
+    // The app starts anew from the last saved step of the game.
     this.setState({ hasError: false, error: undefined, errorInfo: undefined });
   };
 
-  handleReload = () => {
-    // Reload the page as a last resort
+  handleStartOver = () => {
+    // The saved game may be what breaks, and would break every reload too.
+    clearSavedGame();
     window.location.reload();
   };
 
@@ -65,7 +67,7 @@ export class ErrorBoundary extends Component<Props, State> {
           <div className="flex flex-col items-center gap-5 rounded-2xl border-3 border-ink bg-paper px-5 py-10 text-center">
             <Mascot playerId={2} mood="out" className="h-28 w-28" />
             <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight">Ada yang rusak</h1>
-            <p className="font-medium text-ink-muted">Coba lagi atau muat ulang halaman.</p>
+            <p className="font-medium text-ink-muted">Coba lagi dulu. Kalau masih rusak, mulai dari awal. Permainan ini akan hilang.</p>
             {/* Error details in development */}
             {process.env.NODE_ENV === 'development' && this.state.error && (
               <details className="w-full overflow-x-auto rounded-xl bg-stone p-4 text-left text-sm">
@@ -96,8 +98,8 @@ export class ErrorBoundary extends Component<Props, State> {
             
           </div>
           <Button onClick={this.handleRetry}>Coba lagi</Button>
-          <Button onClick={this.handleReload} variant="outline">
-            Muat ulang
+          <Button onClick={this.handleStartOver} variant="outline">
+            Mulai dari awal
           </Button>
         </div>
       );

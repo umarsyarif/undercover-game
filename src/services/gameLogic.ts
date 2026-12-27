@@ -1,11 +1,33 @@
 import type { Player, PlayerRole, GameState } from '../types/gameTypes';
 
+/** Who speaks first this round and last round, and which way the circle goes. */
+export interface SpeakingOrder {
+  startPlayerId: number | null;
+  previousStartPlayerId: number | null;
+  isForward: boolean;
+}
+
 export class GameLogic {
   // Who speaks first this round, and which way round the circle goes. Kept
   // here so that the description and voting screens agree.
   private static startPlayerId: number | null = null;
   private static previousStartPlayerId: number | null = null;
   private static isForward: boolean = true;
+
+  /** For saving with the game: a reopened game must keep its order. */
+  static getSpeakingOrder(): SpeakingOrder {
+    return {
+      startPlayerId: this.startPlayerId,
+      previousStartPlayerId: this.previousStartPlayerId,
+      isForward: this.isForward,
+    };
+  }
+
+  static restoreSpeakingOrder(order: SpeakingOrder): void {
+    this.startPlayerId = order.startPlayerId;
+    this.previousStartPlayerId = order.previousStartPlayerId;
+    this.isForward = order.isForward;
+  }
 
   /** Call when starting a new game. */
   static resetRandomStart(): void {

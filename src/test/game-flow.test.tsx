@@ -29,7 +29,10 @@ const seedWords = (...pairs: [string, string][]) =>
     JSON.stringify(pairs.map(([civilian, undercover]) => ({ civilian, undercover, played: false })))
   );
 
-beforeEach(() => seedWords(['Kopi', 'Teh']));
+beforeEach(() => {
+  localStorage.clear();
+  seedWords(['Kopi', 'Teh']);
+});
 
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
 const click = (name: string | RegExp) => fireEvent.click(button(name));
