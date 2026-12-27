@@ -217,6 +217,24 @@ describe('running out of words mid-game', () => {
   });
 });
 
+describe('without internet', () => {
+  it('says so, and offers the words already used', async () => {
+    localStorage.setItem('gameWords', JSON.stringify([{ civilian: 'Kopi', undercover: 'Teh', played: true }]));
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    start();
+    await screen.findByRole('dialog', { name: 'Semua kata sudah dipakai' });
+    click('Ambil kata baru');
+    click('Ambil kata');
+
+    expect((await screen.findByRole('alert')).textContent).toMatch(/^Tidak ada internet\./);
+    click('Pakai ulang kata lama');
+    await waitFor(() => expect(title()).toBe('Pemain 1, pilih kartu'));
+    onLine.mockRestore();
+    vi.unstubAllGlobals();
+  });
+});
+
 describe('leaving a game', () => {
   it('asks first, and keeps the game when cancelled', async () => {
     start();

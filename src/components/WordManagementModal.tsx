@@ -72,6 +72,13 @@ export const WordManagementModal: React.FC<WordManagementModalProps> = ({
     }
   };
 
+  // Also offered when fetching fails, so that a group without internet can play on.
+  const reuseButton = played > 0 && (
+    <Button variant="outline" onClick={reuseWords}>
+      Pakai ulang kata lama
+    </Button>
+  );
+
   const countStepper = (
     <div className="flex items-center justify-between gap-3 rounded-2xl border-3 border-ink bg-cream p-4">
       <span className="font-bold leading-tight">Jumlah pasangan</span>
@@ -111,7 +118,10 @@ export const WordManagementModal: React.FC<WordManagementModalProps> = ({
         }
         onClose={close}
       >
-        <Button onClick={fetchWords}>Coba lagi</Button>
+        <div className="flex flex-col gap-3">
+          <Button onClick={fetchWords}>Coba lagi</Button>
+          {reuseButton}
+        </div>
       </BottomSheet>
     );
   }
@@ -162,11 +172,7 @@ export const WordManagementModal: React.FC<WordManagementModalProps> = ({
     >
       <div className="flex flex-col gap-3">
         <Button onClick={() => setStep({ name: 'count' })}>Ambil kata baru</Button>
-        {played > 0 && (
-          <Button variant="outline" onClick={reuseWords}>
-            Pakai ulang kata lama
-          </Button>
-        )}
+        {reuseButton}
       </div>
     </BottomSheet>
   );

@@ -6,6 +6,9 @@ import './index.css'
 import './animations.css'
 import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
+import { enableOffline } from './lib/offline.ts'
+
+enableOffline()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

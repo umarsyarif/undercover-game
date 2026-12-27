@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 - 2026-12-27
+
+- Works without internet. After opening it once online, the app is stored on the phone, and the setup page says "Siap dipakai offline". Only fetching new words still needs internet.
+- If fetching words fails, words already used can be played again.
+
 ## 1.1.0 - 2026-12-27
 
 - A game in progress is saved. If the phone closes the app, reopening it goes back to the same step. A game left alone for 12 hours is forgotten.

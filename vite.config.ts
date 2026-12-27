@@ -1,9 +1,44 @@
+import { createHash } from 'crypto';
+import { readFileSync } from 'fs';
 import path from 'path';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
+
+/** Public files the running app uses. Browsers fetch the icons themselves. */
+const STORED_PUBLIC_FILES = ['favicon.svg', 'manifest.webmanifest'];
+
+/** Builds /sw.js from src/service-worker.js and the list of files in this build. */
+const serviceWorker = (): Plugin => ({
+  name: 'service-worker',
+  apply: 'build',
+  generateBundle: {
+    order: 'post',
+    handler(_, bundle) {
+      const files: Record<string, string | Uint8Array> = {};
+      for (const [name, file] of Object.entries(bundle)) {
+        // The host redirects /index.html to /, and a stored redirect would not open.
+        files[name === 'index.html' ? '/' : `/${name}`] = file.type === 'chunk' ? file.code : file.source;
+      }
+      for (const name of STORED_PUBLIC_FILES) {
+        files[`/${name}`] = readFileSync(path.resolve(__dirname, 'public', name));
+      }
+
+      const source = readFileSync(path.resolve(__dirname, 'src/service-worker.js'), 'utf8');
+      const hash = createHash('sha256').update(source);
+      for (const [name, content] of Object.entries(files)) hash.update(name).update(content);
+      const cache = `undercover-${hash.digest('hex').slice(0, 12)}`;
+
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: `const CACHE = ${JSON.stringify(cache)};\nconst FILES = ${JSON.stringify(Object.keys(files))};\n${source}`,
+      });
+    },
+  },
+});
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), serviceWorker()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
