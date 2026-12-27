@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { playSound } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 import type { Player } from '../types/gameTypes';
 import { Mascot } from './Mascot';
@@ -50,6 +51,11 @@ export const SecretWordScreen: React.FC<SecretWordScreenProps> = ({ player, onDo
     setIsPinned(!isPinned);
     setHasSeen(true);
   };
+
+  // The whole table hears this, so it must never depend on the role.
+  useEffect(() => {
+    if (isVisible) playSound('peek');
+  }, [isVisible]);
 
   // Switching apps mid-hold never delivers the release event.
   useEffect(() => {

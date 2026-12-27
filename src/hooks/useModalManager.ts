@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 
-interface ModalState {
+export interface ModalState {
   showNameModal: boolean;
   showWordModal: boolean;
   showTurnModal: boolean;
@@ -15,7 +15,7 @@ interface ModalState {
 
 export type ModalName = keyof ModalState;
 
-export const useModalManager = () => {
+export const useModalManager = (initial?: Partial<ModalState>) => {
   const [modals, setModals] = useState<ModalState>({
     showNameModal: false,
     showWordModal: false,
@@ -26,7 +26,8 @@ export const useModalManager = () => {
     showLeaveModal: false,
     showRulesModal: false,
     showChangeWordsModal: false,
-    showConfirmEliminationModal: false
+    showConfirmEliminationModal: false,
+    ...initial
   });
 
   const openModal = useCallback((modalName: ModalName) => {

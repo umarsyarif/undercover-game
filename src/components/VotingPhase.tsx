@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
+import { playSound } from '@/lib/sound';
 import type { Player } from '../types/gameTypes';
 import { CardGrid, PlayerCard } from './PlayerCard';
 import { Chip, Screen } from './Screen';
@@ -43,6 +44,11 @@ export const VotingPhase: React.FC<VotingPhaseProps> = ({
     });
   }, [selectedId]);
 
+  const point = (playerId: number) => {
+    playSound('pick');
+    onPlayerSelect(playerId);
+  };
+
   return (
     <Screen
       wide
@@ -65,7 +71,7 @@ export const VotingPhase: React.FC<VotingPhaseProps> = ({
               key={player.id}
               player={player}
               isSelected={player === selectedPlayer}
-              onSelect={player.isEliminated ? undefined : () => onPlayerSelect(player.id)}
+              onSelect={player.isEliminated ? undefined : () => point(player.id)}
             />
           ))}
         </CardGrid>

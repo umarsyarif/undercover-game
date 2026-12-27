@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { RoleBadge } from './RoleBadge';
 import { Panel, Screen } from './Screen';
+import { SoundToggle } from './SoundToggle';
 import { Stepper } from './Stepper';
 import { version } from '../../package.json';
 
@@ -139,10 +140,13 @@ export const PlayerSetup: React.FC<PlayerSetupProps> = ({
           )}
         </Panel>
 
-        <Button variant="outline" size="sm" onClick={onManageWords} className="self-start rounded-full">
-          <Layers aria-hidden className="h-5 w-5" />
-          {availableWords} kata tersedia
-        </Button>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" size="sm" onClick={onManageWords} className="rounded-full">
+            <Layers aria-hidden className="h-5 w-5" />
+            {availableWords} kata tersedia
+          </Button>
+          <SoundToggle />
+        </div>
 
         <p className="mt-auto text-center text-sm font-medium text-ink-muted">v{version}</p>
       </div>

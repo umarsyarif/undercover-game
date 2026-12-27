@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { CardSelectionPhase } from './components/CardSelectionPhase';
 import { ConfirmSheet } from './components/ConfirmSheet';
 import { DescriptionPhase } from './components/DescriptionPhase';
@@ -19,13 +19,30 @@ import { useModalManager } from './hooks/useModalManager';
 import { usePlayerManagement } from './hooks/usePlayerManagement';
 import { useWordManagement } from './hooks/useWordManagement';
 import { GameLogic } from './services/gameLogic';
+import { loadGame, saveGame } from './services/savedGame';
 import { WordService } from './services/wordService';
 import type { GameState } from './types/gameTypes';
 
+/** Reopening the app goes straight back to the step it was closed on. */
+const resumeGame = () => {
+  const saved = loadGame();
+  if (saved) GameLogic.restoreSpeakingOrder(saved.speakingOrder);
+  return saved;
+};
+
 function App() {
-  const { gameState, updateGameState, initializeGame, resetGame, checkWinConditions, declareWinner, getRandomWordPair } = useGameState();
-  const { modals, openModal, closeModal, closeAllModals } = useModalManager();
-  const playerManagement = usePlayerManagement();
+  const [saved] = useState(resumeGame);
+  const { gameState, updateGameState, initializeGame, resetGame, checkWinConditions, declareWinner, getRandomWordPair } = useGameState(saved?.gameState);
+  const { modals, openModal, closeModal, closeAllModals } = useModalManager(saved?.modals);
+  const playerManagement = usePlayerManagement(
+    saved
+      ? {
+          totalPlayers: saved.gameState.players.length,
+          undercover: saved.gameState.undercoverCount,
+          mrWhite: saved.gameState.mrWhiteCount,
+        }
+      : undefined
+  );
   const wordManagement = useWordManagement();
   const gamePhases = useGamePhases(
     gameState,
@@ -35,6 +52,11 @@ function App() {
     openModal,
     closeModal
   );
+
+  // After every step. Rendering picks the first speaker, so by now it is known.
+  useEffect(() => {
+    saveGame({ gameState, modals, speakingOrder: GameLogic.getSpeakingOrder() });
+  }, [gameState, modals]);
 
   // The word sheet either tops up the pool from setup, or stands between the
   // players and a game that has no words left to deal.

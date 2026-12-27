@@ -7,11 +7,11 @@ interface PlayerConfig {
   civilians: number;
 }
 
-export const usePlayerManagement = () => {
-  const [totalPlayers, setTotalPlayers] = useState(3);
-  const [undercover, setUndercover] = useState(1);
-  const [mrWhite, setMrWhite] = useState(0);
-  const [civilians, setCivilians] = useState(2);
+export const usePlayerManagement = (initial?: Omit<PlayerConfig, 'civilians'>) => {
+  const [totalPlayers, setTotalPlayers] = useState(initial?.totalPlayers ?? 3);
+  const [undercover, setUndercover] = useState(initial?.undercover ?? 1);
+  const [mrWhite, setMrWhite] = useState(initial?.mrWhite ?? 0);
+  const [civilians, setCivilians] = useState(totalPlayers - undercover - mrWhite);
 
   // Calculate civilians whenever other values change
   useEffect(() => {
