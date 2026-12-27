@@ -26,6 +26,14 @@ export default {
         md: 'calc(var(--radius) - 2px)',
         sm: 'calc(var(--radius) - 4px)',
       },
+      // Full screen, the page reaches under the status bar, notch and home bar.
+      // These are 0 where there is nothing to avoid.
+      spacing: {
+        'safe-top': 'env(safe-area-inset-top, 0px)',
+        'safe-bottom': 'env(safe-area-inset-bottom, 0px)',
+        'safe-left': 'env(safe-area-inset-left, 0px)',
+        'safe-right': 'env(safe-area-inset-right, 0px)',
+      },
       colors: {
         ink: { DEFAULT: '#1F1A2E', muted: '#574F6B' },
         danger: '#A3123A',

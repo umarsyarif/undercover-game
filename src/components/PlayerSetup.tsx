@@ -5,6 +5,7 @@ import { Slider } from '@/components/ui/slider';
 import { RoleBadge } from './RoleBadge';
 import { Panel, Screen } from './Screen';
 import { Stepper } from './Stepper';
+import { version } from '../../package.json';
 
 const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 20;
@@ -142,6 +143,8 @@ export const PlayerSetup: React.FC<PlayerSetupProps> = ({
           <Layers aria-hidden className="h-5 w-5" />
           {availableWords} kata tersedia
         </Button>
+
+        <p className="mt-auto text-center text-sm font-medium text-ink-muted">v{version}</p>
       </div>
     </Screen>
   );
