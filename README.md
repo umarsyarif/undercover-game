@@ -80,6 +80,21 @@ yarn build
 
 Cloudflare Pages. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
+## Versioning
+
+The version in `package.json` is the one shown at the bottom of the setup page.
+Numbers follow [semantic versioning](https://semver.org):
+
+- **1.0.1**: fixes only
+- **1.1.0**: something new for players
+- **2.0.0**: a change that breaks what players already have, such as their saved words
+
+To release:
+
+1. Run `npm version patch`, `minor` or `major` with `--no-git-tag-version`.
+2. Add an entry at the top of [CHANGELOG.md](CHANGELOG.md). A test checks that it matches.
+3. Merge into `main`, then tag the merge commit, such as `v1.0.1`.
+
 ## Architecture
 
 The application follows a service-oriented architecture with:

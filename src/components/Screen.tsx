@@ -20,6 +20,10 @@ export interface GameActions {
   onLeave: () => void;
 }
 
+// Clear of the notch when the phone is on its side.
+const SIDES =
+  'pl-[max(1.25rem,theme(spacing.safe-left))] pr-[max(1.25rem,theme(spacing.safe-right))]';
+
 interface ScreenProps {
   /** The pastel that identifies the game phase. */
   tone: Tone;
@@ -54,8 +58,9 @@ export const Screen: React.FC<ScreenProps> = ({
   children,
 }) => {
   const screenRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const column = cn('mx-auto w-full px-5', wide ? 'max-w-[880px]' : 'max-w-[560px]');
+  const column = cn('mx-auto w-full', SIDES, wide ? 'max-w-[880px]' : 'max-w-[560px]');
 
   // Screens replace each other without a page load, so the previous scroll
   // position and focus would otherwise carry over.
@@ -65,6 +70,12 @@ export const Screen: React.FC<ScreenProps> = ({
       titleRef.current?.focus({ preventScroll: true });
     }
   }, []);
+
+  // The phone's status bar takes the header's colour, so they read as one.
+  useEffect(() => {
+    const color = headerRef.current && getComputedStyle(headerRef.current).backgroundColor;
+    if (color) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+  }, [tone]);
 
   const helpButton = onHelp && (
     <Button variant="outline" size="icon" onClick={onHelp} aria-label="Cara main">
@@ -76,7 +87,7 @@ export const Screen: React.FC<ScreenProps> = ({
 
   return (
     <div ref={screenRef} className={cn('flex min-h-dvh flex-col', filled && TONE[tone])}>
-      <header className={cn(TONE[tone], !filled && 'border-b-3 border-ink')}>
+      <header ref={headerRef} className={cn('pt-safe-top', TONE[tone], !filled && 'border-b-3 border-ink')}>
         <div className={cn(column, 'py-5')}>
           {hasTopRow && (
             <div className="mb-3 flex min-h-12 items-center gap-3">
@@ -108,13 +119,28 @@ export const Screen: React.FC<ScreenProps> = ({
         </div>
       </header>
 
-      <main className={cn(column, 'flex flex-1 flex-col py-6')}>{children}</main>
+      <main
+        className={cn(
+          column,
+          'flex flex-1 flex-col pt-6',
+          footer ? 'pb-6' : 'pb-[max(1.5rem,theme(spacing.safe-bottom))]',
+        )}
+      >
+        {children}
+      </main>
 
       {/* Sticky rather than fixed: it keeps its own space, so it can never
           cover the last row. */}
       {footer && (
         <footer className="sticky bottom-0 border-t-3 border-ink bg-cream">
-          <div className="mx-auto flex w-full max-w-[560px] flex-col gap-3 px-5 pb-5 pt-4">{footer}</div>
+          <div
+            className={cn(
+              'mx-auto flex w-full max-w-[560px] flex-col gap-3 pb-[max(1.25rem,theme(spacing.safe-bottom))] pt-4',
+              SIDES,
+            )}
+          >
+            {footer}
+          </div>
         </footer>
       )}
     </div>

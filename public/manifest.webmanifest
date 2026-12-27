@@ -1,9 +1,10 @@
 {
+  "id": "/",
   "name": "Undercover",
   "short_name": "Undercover",
   "lang": "id",
   "start_url": "/",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#FFF8EC",
   "theme_color": "#D3C7FF",
   "icons": [

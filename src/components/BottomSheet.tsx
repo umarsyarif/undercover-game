@@ -45,7 +45,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           role={role}
           onCloseAutoFocus={restoreFocus}
           {...(description ? {} : { 'aria-describedby': undefined })}
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] w-full max-w-[560px] flex-col gap-5 overflow-y-auto rounded-t-2xl border-3 border-b-0 border-ink bg-paper p-5 outline-none duration-150 data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[min(92dvh,calc(100dvh-theme(spacing.safe-top)-0.5rem))] w-full max-w-[560px] flex-col gap-5 overflow-y-auto rounded-t-2xl border-3 border-b-0 border-ink bg-paper p-5 pb-[max(1.25rem,theme(spacing.safe-bottom))] outline-none duration-150 data-[state=closed]:animate-out data-[state=open]:animate-in data-[state=closed]:slide-out-to-bottom data-[state=open]:slide-in-from-bottom"
         >
           <div className="flex items-start gap-4">
             <div className="min-w-0 flex-1">
