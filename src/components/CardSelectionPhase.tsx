@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { prefersReducedMotion } from '@/lib/motion';
+import { playSound } from '@/lib/sound';
 import type { Player } from '../types/gameTypes';
 import { CardGrid, FaceDownCard, PlayerCard } from './PlayerCard';
 import { Screen, type GameActions } from './Screen';
@@ -30,6 +31,7 @@ export const CardSelectionPhase: React.FC<CardSelectionPhaseProps> = ({
 
   const pickCard = (cardIndex: number) => {
     if (flippedCard !== null) return;
+    playSound('flip');
     if (prefersReducedMotion()) {
       onCardSelect(cardIndex);
       return;
@@ -41,6 +43,9 @@ export const CardSelectionPhase: React.FC<CardSelectionPhaseProps> = ({
   // Only the first player sees the cards being dealt; for everyone after that
   // they are already on the table.
   const isFreshDeal = players.every(p => p.cardIndex < 0);
+  useEffect(() => {
+    if (isFreshDeal) playSound('deal');
+  }, [isFreshDeal]);
   const dealStep = Math.min(35, 200 / players.length);
 
   return (

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { prefersReducedMotion } from '@/lib/motion';
+import { playSound } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 import type { Player } from '../types/gameTypes';
 import { Mascot } from './Mascot';
@@ -30,6 +31,12 @@ export const RoleRevealScreen: React.FC<RoleRevealScreenProps> = ({
     const timer = setTimeout(() => setIsRevealed(true), SUSPENSE_MS);
     return () => clearTimeout(timer);
   }, []);
+
+  // The drums stop as soon as somebody taps to skip.
+  useEffect(() => {
+    if (!isRevealed) return playSound('drumroll');
+    playSound(player.role === 'civilian' ? 'innocent' : 'caught');
+  }, [isRevealed, player.role]);
 
   const nextStep =
     player.role === 'mrwhite'

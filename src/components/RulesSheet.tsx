@@ -4,6 +4,7 @@ import type { PlayerRole } from '../types/gameTypes';
 import { BottomSheet } from './BottomSheet';
 import { Mascot, type MascotMood } from './Mascot';
 import { RoleBadge } from './RoleBadge';
+import { SoundToggle } from './SoundToggle';
 
 const STEPS: { title: string; text: string; mood: MascotMood }[] = [
   { title: '1. Lihat kata', text: 'Setiap pemain mengambil kartu dan melihat kata rahasianya diam-diam.', mood: 'covering' },
@@ -43,6 +44,8 @@ export const RulesSheet: React.FC<{ isOpen: boolean; onClose: () => void }> = ({
         </li>
       ))}
     </ul>
+    {/* Within reach during a game too. */}
+    <SoundToggle />
     <Button onClick={onClose}>Mengerti</Button>
   </BottomSheet>
 );

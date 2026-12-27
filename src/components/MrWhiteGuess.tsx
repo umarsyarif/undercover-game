@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { playSound } from '@/lib/sound';
 import type { Player } from '../types/gameTypes';
 import { Mascot } from './Mascot';
 import { Panel, Screen } from './Screen';
@@ -56,12 +57,16 @@ export const MrWhiteGuessPhase: React.FC<MrWhiteGuessPhaseProps> = ({
 );
 
 /** Must not mention the civilian word: the game may still be going. */
-export const WrongGuessScreen: React.FC<{ player: Player; onContinue: () => void }> = ({ player, onContinue }) => (
-  <Screen tone="rose" title="Tebakan Mr. White" footer={<Button onClick={onContinue}>Lanjut</Button>}>
-    <Panel className="my-auto flex flex-col items-center gap-5 py-10 text-center">
-      <Mascot playerId={player.id} mood="out" className="h-36 w-36" />
-      <p className="font-display text-4xl font-extrabold leading-tight tracking-tight text-danger">Tebakan salah!</p>
-      <p className="max-w-full break-words font-medium text-ink-muted">{player.name} keluar dari permainan.</p>
-    </Panel>
-  </Screen>
-);
+export const WrongGuessScreen: React.FC<{ player: Player; onContinue: () => void }> = ({ player, onContinue }) => {
+  useEffect(() => void playSound('wrong'), []);
+
+  return (
+    <Screen tone="rose" title="Tebakan Mr. White" footer={<Button onClick={onContinue}>Lanjut</Button>}>
+      <Panel className="my-auto flex flex-col items-center gap-5 py-10 text-center">
+        <Mascot playerId={player.id} mood="out" className="h-36 w-36" />
+        <p className="font-display text-4xl font-extrabold leading-tight tracking-tight text-danger">Tebakan salah!</p>
+        <p className="max-w-full break-words font-medium text-ink-muted">{player.name} keluar dari permainan.</p>
+      </Panel>
+    </Screen>
+  );
+};

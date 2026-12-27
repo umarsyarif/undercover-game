@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { playSound } from '@/lib/sound';
 import { cn } from '@/lib/utils';
 import { GameLogic } from '../services/gameLogic';
 import type { GameState, PlayerRole } from '../types/gameTypes';
@@ -18,6 +19,8 @@ interface GameOverPhaseProps {
 }
 
 export const GameOverPhase: React.FC<GameOverPhaseProps> = ({ gameState, winner, onPlayAgain, onChangePlayers }) => {
+  useEffect(() => void playSound('win'), []);
+
   const winners = GameLogic.getWinners(gameState);
   const heroes = winners.slice(0, MAX_HEROES);
 
