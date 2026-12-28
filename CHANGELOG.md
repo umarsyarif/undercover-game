@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.4.0 - 2026-12-28
+
+- game.umeh.me/undercover is now the only address. undercover.umeh.me sends players there, also when the app is stored on their phone. Words fetched at the old address do not move along.
+- Words, the game in progress and the sound setting no longer clash with other games on the same domain.
+
+## 1.3.0 - 2026-12-28
+
+- Also at game.umeh.me/undercover, next to the other games.
+
 ## 1.2.0 - 2026-12-27
 
 - Works without internet. After opening it once online, the app is stored on the phone, and the setup page says "Siap dipakai offline". Only fetching new words still needs internet.

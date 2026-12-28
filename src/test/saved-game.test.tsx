@@ -22,7 +22,7 @@ beforeEach(() => {
   vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
   window.matchMedia = vi.fn().mockReturnValue({ matches: true });
   localStorage.clear();
-  localStorage.setItem('gameWords', JSON.stringify([{ civilian: 'Kopi', undercover: 'Teh', played: false }]));
+  localStorage.setItem('undercover.words', JSON.stringify([{ civilian: 'Kopi', undercover: 'Teh', played: false }]));
   render(<App />);
 });
 
@@ -157,11 +157,11 @@ describe('reopening the app', () => {
     deal();
     const now = Date.now();
     vi.spyOn(Date, 'now').mockReturnValue(now + 11 * HOUR);
-    const save = localStorage.getItem('savedGame')!;
+    const save = localStorage.getItem('undercover.savedGame')!;
     reopen();
     expect(title()).toBe('Semua sudah dapat kata!');
 
-    localStorage.setItem('savedGame', save);
+    localStorage.setItem('undercover.savedGame', save);
     vi.spyOn(Date, 'now').mockReturnValue(now + 13 * HOUR);
     reopen();
     expect(title()).toBe('Undercover');
@@ -171,7 +171,7 @@ describe('reopening the app', () => {
     'ignores a save it cannot use: %s',
     save => {
       cleanup();
-      localStorage.setItem('savedGame', save);
+      localStorage.setItem('undercover.savedGame', save);
       render(<App />);
       expect(title()).toBe('Undercover');
     }
@@ -183,7 +183,7 @@ describe('when saving or resuming fails', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const setItem = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
-      if (key === 'savedGame') throw new DOMException('full', 'QuotaExceededError');
+      if (key === 'undercover.savedGame') throw new DOMException('full', 'QuotaExceededError');
       setItem.call(this, key, value);
     });
     deal();
@@ -192,9 +192,9 @@ describe('when saving or resuming fails', () => {
 
   it('can start over when the saved game itself is broken', () => {
     deal();
-    const save = JSON.parse(localStorage.getItem('savedGame')!);
+    const save = JSON.parse(localStorage.getItem('undercover.savedGame')!);
     save.gameState.players = [null, null, null];
-    localStorage.setItem('savedGame', JSON.stringify(save));
+    localStorage.setItem('undercover.savedGame', JSON.stringify(save));
     cleanup();
     vi.spyOn(console, 'error').mockImplementation(() => {});
 

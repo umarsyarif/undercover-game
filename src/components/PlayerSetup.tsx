@@ -63,7 +63,7 @@ export const PlayerSetup: React.FC<PlayerSetupProps> = ({
         // Sized by screen width, so the name stays whole on the smallest phones.
         <span className="flex items-center gap-3 text-[min(2.25rem,9vw)]">
           <img
-            src="/favicon.svg"
+            src={`${import.meta.env.BASE_URL}favicon.svg`}
             alt=""
             className="-my-1 aspect-square w-[min(4rem,15vw)] rounded-xl border-3 border-ink"
           />

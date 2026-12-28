@@ -1,0 +1,19 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // game.umeh.me/undercover. The domain itself belongs to the what-the-boom-i-am
+  // Worker, which must be deployed first. ../wrangler.toml is the older Pages site.
+  "name": "undercover",
+  "main": "index.ts",
+  "compatibility_date": "2026-08-02",
+  "assets": { "directory": "../dist/game" },
+  // The old address only sends players to the new one. As a route it runs in
+  // front of the Pages site: removing it brings the Pages site back.
+  "routes": [
+    { "pattern": "game.umeh.me/undercover*", "zone_name": "umeh.me" },
+    { "pattern": "undercover.umeh.me/*", "zone_name": "umeh.me" }
+  ],
+  // Wrangler refuses to deploy until all three exist.
+  "secrets": { "required": ["AI_BASE_URL", "AI_MODEL", "AI_API_KEY"] },
+  "workers_dev": false,
+  "observability": { "enabled": true }
+}

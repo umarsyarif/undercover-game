@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { SOUNDS, type SoundName } from './sounds';
 
-const STORAGE_KEY = 'soundOff';
+const STORAGE_KEY = 'undercover.soundOff';
 /** Loud enough for a party. The loudest sound stays just below distorting. */
 const VOLUME = 1.25;
 /** A sound later than this no longer belongs to what is on screen. */

@@ -2,7 +2,7 @@ import type { GamePhase, GameState } from '../types/gameTypes';
 import type { ModalState } from '../hooks/useModalManager';
 import type { SpeakingOrder } from './gameLogic';
 
-const STORAGE_KEY = 'savedGame';
+const STORAGE_KEY = 'undercover.savedGame';
 
 /** Raise this when the saved shape changes, so that older saves are dropped. */
 const FORMAT = 1;
