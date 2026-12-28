@@ -7,11 +7,21 @@ games there.
 
 ## Deploying
 
-Pushing to GitHub does not update the Worker. Node 20, then:
+Merging to `main` deploys automatically, through the Worker's Git connection
+(**Settings → Build**): `npm run build:game`, then
+`npx wrangler deploy -c worker/wrangler.jsonc --strict`. Other branches do not
+deploy.
+
+To deploy by hand (Node 22):
 
 ```bash
 npm run deploy:game
 ```
+
+`--strict` stops a deploy when the Worker was last changed in the dashboard, also
+for something harmless such as a new secret. The next automatic deploy then fails
+with "Aborting the upload operation because of conflicts". Deploy once by hand,
+read the listed differences and confirm. After that, automatic deploys work again.
 
 ## Secrets
 
