@@ -54,12 +54,13 @@ const isHandled = (url: string, method = 'GET') => {
 };
 
 describe('installing a version', () => {
-  it('stores every file, then removes the old version', async () => {
+  it('stores every file, then removes the old version but not other games', async () => {
+    stored.set('other-game', new Map());
     await run('install');
     expect([...stored.get('undercover-new')!.keys()].sort()).toEqual([...FILES].sort());
     expect(skipWaiting).toHaveBeenCalled();
     await run('activate');
-    expect([...stored.keys()]).toEqual(['undercover-new']);
+    expect([...stored.keys()].sort()).toEqual(['other-game', 'undercover-new']);
   });
 
   it.each([

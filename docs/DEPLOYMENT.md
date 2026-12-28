@@ -11,6 +11,26 @@ single Cloudflare Pages project.
 - Output directory: `dist`
 - Node version: 20
 
+## game.umeh.me/undercover
+
+The same game also runs as a Worker named `undercover` (`worker/`), next to the
+other games on `game.umeh.me`. Pushing to GitHub does not update it:
+
+```bash
+npm run deploy:game
+```
+
+It has no AI secrets yet, so it passes word requests to the Pages project. To
+make it independent, enter each secret once:
+
+```bash
+npx wrangler secret put AI_BASE_URL -c worker/wrangler.jsonc
+npx wrangler secret put AI_MODEL -c worker/wrangler.jsonc
+npx wrangler secret put AI_API_KEY -c worker/wrangler.jsonc
+```
+
+Enter `AI_API_KEY` last: the Worker stops using Pages as soon as it exists.
+
 ## Secrets
 
 Three, set in the Pages dashboard under **Settings → Variables and Secrets**
