@@ -1,12 +1,14 @@
 {
   "name": "undercover-game",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "dev:pages": "wrangler pages dev --proxy 5173",
     "build": "tsc -b && vite build",
+    "build:game": "tsc -b && vite build --base=/undercover/ --outDir dist/game/undercover && mv dist/game/undercover/_headers dist/game/",
+    "deploy:game": "npm run build:game && wrangler deploy -c worker/wrangler.jsonc --strict --tag v$npm_package_version",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest",

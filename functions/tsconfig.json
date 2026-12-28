@@ -10,5 +10,5 @@
     "noEmit": true,
     "isolatedModules": true
   },
-  "include": ["**/*.ts", "../src/types/gameTypes.ts"]
+  "include": ["**/*.ts", "../worker/index.ts", "../src/types/gameTypes.ts"]
 }

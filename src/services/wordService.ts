@@ -104,14 +104,14 @@ export class WordService {
       .join('|');
   }
 
-  // Fetch new words from the /api/words Pages Function
+  // Fetch new words from the words server
   static async fetchNewWords(numberOfWords: number): Promise<WordPair[]> {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 60_000);
 
     let response: Response;
     try {
-      response = await fetch('/api/words', {
+      response = await fetch(`${import.meta.env.BASE_URL}api/words`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
