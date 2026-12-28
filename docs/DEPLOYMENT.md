@@ -1,41 +1,23 @@
 # Deployment
 
-The app is a static Vite build plus one Cloudflare Pages Function, deployed as a
-single Cloudflare Pages project.
+The game runs at https://game.umeh.me/undercover, as a Cloudflare Worker named
+`undercover` (`worker/`): a static Vite build plus `/undercover/api/words`. The
+domain itself belongs to the `what-the-boom-i-am` Worker, which serves the other
+games there.
 
-## Production
+## Deploying
 
-- Project: `undercover-game`
-- Domain: `undercover.umeh.me`
-- Build command: `npm run build`
-- Output directory: `dist`
-- Node version: 20
-
-## game.umeh.me/undercover
-
-The same game also runs as a Worker named `undercover` (`worker/`), next to the
-other games on `game.umeh.me`. Pushing to GitHub does not update it:
+Pushing to GitHub does not update the Worker. Node 20, then:
 
 ```bash
 npm run deploy:game
 ```
 
-It has no AI secrets yet, so it passes word requests to the Pages project. To
-make it independent, enter each secret once:
-
-```bash
-npx wrangler secret put AI_BASE_URL -c worker/wrangler.jsonc
-npx wrangler secret put AI_MODEL -c worker/wrangler.jsonc
-npx wrangler secret put AI_API_KEY -c worker/wrangler.jsonc
-```
-
-Enter `AI_API_KEY` last: the Worker stops using Pages as soon as it exists.
-
 ## Secrets
 
-Three, set in the Pages dashboard under **Settings → Variables and Secrets**
-with the **Encrypt** option on, for both the Production and Preview
-environments:
+Three, set on the Worker under **Settings → Variables and Secrets** with the type
+**Secret**. Not under "Build variables and secrets": the running Worker cannot
+read those.
 
 | Name | Example | Purpose |
 |---|---|---|
@@ -43,32 +25,46 @@ environments:
 | `AI_API_KEY` | — | Bearer token for that endpoint |
 | `AI_MODEL` | — | Model name the endpoint expects |
 
-None reach the browser — only `functions/api/words.ts` reads them, via
-`context.env`.
-
-Because the provider is configuration, switching from 9router to OpenAI direct
-(or anywhere else) is three dashboard edits and a redeploy. No code change.
-
-## Deploying
-
-Pushes to `main` deploy automatically through the Git integration. To deploy by
-hand:
+Or all at once from `.dev.vars`:
 
 ```bash
-npm run build
-npx wrangler pages deploy dist --project-name=undercover-game
+npx wrangler secret bulk .dev.vars -c worker/wrangler.jsonc
 ```
+
+Wrangler refuses to deploy while one is missing (`secrets.required` in
+`worker/wrangler.jsonc`). None reach the browser: only `functions/api/words.ts`
+reads them. Switching to another provider is three edits here, no code change.
+
+## The old address and Pages
+
+`undercover.umeh.me` was the game's address until 1.4.0, served by the Pages
+project `undercover-game`. The Worker now runs in front of it, through a route,
+and sends players to the new address. Its `/sw.js` removes the app that phones
+stored; without that they would keep opening the old copy. Keep the route for as
+long as somebody may still have the old app.
+
+To go back, remove the `undercover.umeh.me/*` route from the Worker. The Pages
+project then answers again.
+
+To retire Pages once the new address works:
+
+1. In the DNS settings of `umeh.me`, replace the `undercover` CNAME with a proxied
+   AAAA record to `100::`. The route needs a proxied record, but no server.
+2. Check that https://undercover.umeh.me still leads to the new address.
+3. Delete the Pages project. Keep `wrangler.toml` and the `dev:pages` script: local
+   development uses them, without needing the project.
 
 ## Offline and updates
 
-The build writes `/sw.js`, a service worker that stores the whole app on the
+The build writes `sw.js`, a service worker that stores the whole app on the
 phone (`src/service-worker.js`, set up in `vite.config.ts`). Phones open the
 stored version first and fetch a new one in the background, so a deploy shows up
 a few seconds after opening the app, or the next time if somebody is already
 using it.
 
 Never just delete the service worker: phones would keep the last stored version.
-To retire it, deploy a `/sw.js` that deletes its caches and unregisters itself.
+To retire it, serve one that deletes its caches and unregisters itself, as
+`worker/retiredServiceWorker.ts` does for the old address.
 
 It only runs in the production build. To try it, run `npm run build` and
 `npx vite preview`.

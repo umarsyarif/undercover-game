@@ -25,7 +25,7 @@ beforeEach(() => setReducedMotion(true));
 
 const seedWords = (...pairs: [string, string][]) =>
   localStorage.setItem(
-    'gameWords',
+    'undercover.words',
     JSON.stringify(pairs.map(([civilian, undercover]) => ({ civilian, undercover, played: false })))
   );
 
@@ -196,8 +196,8 @@ describe('running out of words mid-game', () => {
   it('explains why, and does not deal the same pair again', async () => {
     seedWords(['Kopi', 'Teh'], ['Kucing', 'Anjing']);
     localStorage.setItem(
-      'gameWords',
-      localStorage.getItem('gameWords')!.replace('"played":false', '"played":true')
+      'undercover.words',
+      localStorage.getItem('undercover.words')!.replace('"played":false', '"played":true')
     );
     start();
     dealTo(1);
@@ -219,7 +219,7 @@ describe('running out of words mid-game', () => {
 
 describe('without internet', () => {
   it('says so, and offers the words already used', async () => {
-    localStorage.setItem('gameWords', JSON.stringify([{ civilian: 'Kopi', undercover: 'Teh', played: true }]));
+    localStorage.setItem('undercover.words', JSON.stringify([{ civilian: 'Kopi', undercover: 'Teh', played: true }]));
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     const onLine = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     start();

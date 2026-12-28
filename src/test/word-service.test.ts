@@ -53,7 +53,7 @@ describe('WordService', () => {
     it('posts to the same-origin endpoint with count and avoid', async () => {
       // The pool now starts empty, so seed the words this test asserts on.
       localStorageMock.setItem(
-        'gameWords',
+        'undercover.words',
         JSON.stringify([{ civilian: 'Apel', undercover: 'Jeruk', played: false }])
       );
       respondWith({ data: [{ civilian: 'Bakso', undercover: 'Siomay' }] });
@@ -76,7 +76,7 @@ describe('WordService', () => {
         undercover: `U${i}`,
         played: false,
       }));
-      localStorageMock.setItem('gameWords', JSON.stringify(many));
+      localStorageMock.setItem('undercover.words', JSON.stringify(many));
       respondWith({ data: [{ civilian: 'Bakso', undercover: 'Siomay' }] });
 
       await WordService.fetchNewWords(1);
@@ -147,7 +147,7 @@ describe('WordService', () => {
       // The pool starts empty now, so the dedupe cases need a pair to collide
       // with. Without this they would pass trivially by adding it.
       localStorageMock.setItem(
-        'gameWords',
+        'undercover.words',
         JSON.stringify([{ civilian: 'Kopi', undercover: 'Teh', played: false }])
       );
     });

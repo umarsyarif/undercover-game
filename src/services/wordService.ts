@@ -7,7 +7,7 @@ import {
   type WordApiRequest,
 } from '../types/gameTypes';
 
-const STORAGE_KEY = 'gameWords';
+const STORAGE_KEY = 'undercover.words';
 
 const WordApiErrorSchema = z.object({
   error: z.enum(['invalid_request', 'upstream_error', 'bad_response', 'server_error']),

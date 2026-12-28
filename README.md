@@ -80,7 +80,7 @@ yarn build
 
 ## Deployment
 
-Cloudflare Pages. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+A Cloudflare Worker at https://game.umeh.me/undercover. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Versioning
 

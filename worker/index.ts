@@ -1,21 +1,37 @@
 import { onRequestPost } from '../functions/api/words';
+import { RETIRED_SERVICE_WORKER } from './retiredServiceWorker';
 
 type Env = Parameters<typeof onRequestPost>[0]['env'];
 
-/** Serves game.umeh.me/undercover. The page and its files are static; only words reach this code. */
-export default {
-  async fetch(request: Request, env: Partial<Env>): Promise<Response> {
-    if (new URL(request.url).pathname !== '/undercover/api/words') return new Response('Not found', { status: 404 });
-    if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
+const HOME = 'https://game.umeh.me/undercover/';
+const OLD_HOST = 'undercover.umeh.me';
 
-    if (env.AI_API_KEY) return onRequestPost({ request, env } as Parameters<typeof onRequestPost>[0]);
+const answerWords = (request: Request, env: Env): Response | Promise<Response> => {
+  if (request.method !== 'POST') return new Response('Method not allowed', { status: 405, headers: { allow: 'POST' } });
+  return onRequestPost({ request, env } as Parameters<typeof onRequestPost>[0]);
+};
 
-    // Until this Worker has its own AI secrets, the Pages project answers. Its
-    // secrets cannot be read back, so they have to be entered here again.
-    return fetch('https://undercover-game-eyf.pages.dev/api/words', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: request.body,
+/** The game's first address. Sends players to the new one, also those whose phone stored the app. */
+const answerOldAddress = (request: Request, env: Env): Response | Promise<Response> => {
+  const { pathname } = new URL(request.url);
+  // A stored app opens once more before it is removed, and may ask for words.
+  if (pathname === '/api/words') return answerWords(request, env);
+  // Browsers do not follow a redirect for this file, so it has to be answered here.
+  if (pathname === '/sw.js') {
+    return new Response(RETIRED_SERVICE_WORKER, {
+      headers: { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-cache' },
     });
+  }
+  // Not a permanent redirect: browsers would remember it even after a rollback.
+  return new Response(null, { status: 302, headers: { location: HOME, 'cache-control': 'no-store' } });
+};
+
+/** Serves game.umeh.me/undercover. The page and its files are static, and do not reach this code. */
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const { hostname, pathname } = new URL(request.url);
+    if (hostname === OLD_HOST) return answerOldAddress(request, env);
+    if (pathname === '/undercover/api/words') return answerWords(request, env);
+    return new Response('Not found', { status: 404 });
   },
 };
